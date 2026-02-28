@@ -1,0 +1,30 @@
+name: db-check
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - 'docs/db/**'
+      - 'scripts/**'
+      - '.github/workflows/db-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+      - 'docs/db/**'
+      - 'scripts/**'
+      - '.github/workflows/db-check.yml'
+
+jobs:
+  migration-checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate migration naming
+        run: bash scripts/check-migration-naming.sh
+
+      - name: Validate migration safety
+        run: bash scripts/check-migration-safety.sh

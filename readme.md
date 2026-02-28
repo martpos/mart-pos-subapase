@@ -5,7 +5,11 @@ Database-first repository for Supabase schema management.
 ## Project structure
 - `supabase/config.toml`: local Supabase CLI project config.
 - `supabase/migrations/`: ordered SQL migrations (source of truth for schema history).
+- `supabase/seed.sql`: local seed data (synthetic only).
 - `docs/db/README.md`: database workflow and conventions.
+- `docs/db/rls-playbook.md`: RLS patterns and validation checklist.
+- `docs/db/runbooks/`: rollback, failed migration, and hotfix procedures.
+- `scripts/`: migration naming/safety checks and migration helper.
 
 ## Requirements
 - Supabase CLI installed.
@@ -16,6 +20,9 @@ Database-first repository for Supabase schema management.
 - `supabase db pull`: pull remote schema and generate a local migration file.
 - `supabase migration list`: compare local and remote migration history.
 - `supabase migration new <name>`: create a new migration file.
+- `bash scripts/new-migration.sh <name>`: create a timestamped migration template.
+- `bash scripts/check-migration-naming.sh`: validate migration filenames.
+- `bash scripts/check-migration-safety.sh`: detect risky SQL patterns.
 
 ## Recommended workflow
 1. Create migration: `supabase migration new <name>`
@@ -29,3 +36,8 @@ Database-first repository for Supabase schema management.
 - Keep one logical change per migration.
 - Do not modify already-applied migrations in shared environments.
 - Never commit secrets or service-role credentials.
+
+## Private repo controls
+- Required review ownership is defined in `.github/CODEOWNERS`.
+- Security handling and incident guidelines are in `SECURITY.md`.
+- CI migration checks are configured in `.github/workflows/db-check.yml`.

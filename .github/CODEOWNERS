@@ -1,0 +1,6 @@
+# Enforce review on high-impact DB files
+* @jeffersonlopez
+
+supabase/config.toml @jeffersonlopez
+supabase/migrations/** @jeffersonlopez
+docs/db/** @jeffersonlopez
