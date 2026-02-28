@@ -48,3 +48,7 @@ Configure these GitHub Actions secrets in the `production` environment:
 - `SUPABASE_ACCESS_TOKEN`
 - `SUPABASE_DB_PASSWORD`
 - `SUPABASE_PROJECT_REF`
+- `SUPABASE_DB_URL` (optional, recommended if pooler connectivity is unstable in CI)
+
+Example `SUPABASE_DB_URL`:
+- `postgresql://postgres:<db_password>@db.<project_ref>.supabase.co:5432/postgres?sslmode=require`

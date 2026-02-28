@@ -31,4 +31,29 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-        run: supabase db push
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "${SUPABASE_DB_URL:-}" ]; then
+            echo "Using direct DB URL for migration deploy."
+            CMD=(supabase db push --db-url "$SUPABASE_DB_URL")
+          else
+            echo "Using linked project connection for migration deploy."
+            CMD=(supabase db push)
+          fi
+
+          for attempt in 1 2 3; do
+            echo "Deploy attempt ${attempt}/3"
+            if "${CMD[@]}"; then
+              echo "Migration deploy succeeded."
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Retrying in 10 seconds..."
+              sleep 10
+            fi
+          done
+
+          echo "Migration deploy failed after 3 attempts."
+          exit 1
