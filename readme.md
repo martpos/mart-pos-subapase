@@ -41,3 +41,10 @@ Database-first repository for Supabase schema management.
 - Required review ownership is defined in `.github/CODEOWNERS`.
 - Security handling and incident guidelines are in `SECURITY.md`.
 - CI migration checks are configured in `.github/workflows/db-check.yml`.
+- Migration deploy pipeline is configured in `.github/workflows/db-deploy.yml`.
+
+## CI/CD secrets
+Configure these GitHub Actions secrets in the `production` environment:
+- `SUPABASE_ACCESS_TOKEN`
+- `SUPABASE_DB_PASSWORD`
+- `SUPABASE_PROJECT_REF`
