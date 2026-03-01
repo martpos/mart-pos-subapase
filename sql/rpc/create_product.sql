@@ -48,14 +48,14 @@ begin
     raise exception 'ACCESS_DENIED_EMPLOYEE_ROLE_CREATE_PRODUCT';
   end if;
 
-  v_max_products := nullif((v_plan_ctx #>> '{limits,max_products}')::int, 0);
+  v_max_products := (v_plan_ctx #>> '{limits,max_products}')::int;
   v_total_products := coalesce((v_plan_ctx #>> '{usage,products}')::int, 0);
 
-  if v_max_products is null or v_max_products < 0 then
+  if v_max_products < 0 then
     raise exception 'PLAN_INVALID_MAX_PRODUCTS';
   end if;
 
-  if v_total_products >= v_max_products then
+  if v_max_products is not null and v_total_products >= v_max_products then
     raise exception 'PLAN_LIMIT_REACHED_PRODUCTS';
   end if;
 
