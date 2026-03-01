@@ -6,9 +6,11 @@ Database-first repository for Supabase schema management.
 - `supabase/config.toml`: local Supabase CLI project config.
 - `supabase/migrations/`: ordered SQL migrations (source of truth for schema history).
 - `supabase/seed.sql`: local seed data (synthetic only).
+- `sql/`: canonical SQL source organized by object type (`tables`, `rls`, `rpc`, `helpers`, etc.).
 - `docs/db/README.md`: database workflow and conventions.
 - `docs/db/rls-playbook.md`: RLS patterns and validation checklist.
 - `docs/db/runbooks/`: rollback, failed migration, and hotfix procedures.
+- `docs/db/structure/README.md`: structure and ownership rules for SQL files.
 - `scripts/`: migration naming/safety checks and migration helper.
 
 ## Requirements
