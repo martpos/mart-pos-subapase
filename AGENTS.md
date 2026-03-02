@@ -4,11 +4,17 @@
 This repository is currently database-first and organized around Supabase:
 - `supabase/config.toml`: local Supabase CLI project configuration.
 - `supabase/migrations/`: ordered SQL migrations (source of truth for schema history).
+- `sql/rpc/`: canonical RPC definitions grouped by domain folder.
+  - `sql/rpc/employee/`: employee/invitation/auth-employee related RPCs.
+  - `sql/rpc/product/`: product-related RPCs.
+  - `sql/rpc/cash_register/`: cash-register related RPCs.
+  - `sql/rpc/rpc_noop.sql`: lightweight smoke-test RPC.
 - `docs/db/README.md`: database workflow and conventions.
 - `.github/pull_request_template.md`: PR checklist for schema and RLS validation.
 - `.agents/` and `skills-lock.json`: local agent/skill metadata; keep if required by your tooling.
 
 Add new schema changes only through `supabase/migrations/` using timestamped migration files.
+Keep new RPC SQL files under `sql/rpc/<domain>/` (do not place new domain RPCs at `sql/rpc/` root).
 
 ## Build, Test, and Development Commands
 - `supabase link --project-ref <project_ref>`: links local repo to remote Supabase project.
