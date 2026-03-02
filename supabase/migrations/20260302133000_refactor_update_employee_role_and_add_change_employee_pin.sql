@@ -155,7 +155,7 @@ begin
   end if;
 
   update public.employees e
-  set pin_hash = crypt(p_new_pin, gen_salt('bf')),
+  set pin_hash = encode(extensions.digest(p_new_pin, 'sha256'), 'hex'),
       updated_at = now()
   where e.id = p_employee_id
   returning *
