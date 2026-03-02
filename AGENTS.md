@@ -34,6 +34,9 @@ supabase migration list
 - Keep migrations focused: one logical change per file.
 - Prefer explicit constraint/index names (e.g., `idx_orders_created_at`).
 - Do not edit old migrations that were already applied in shared environments; create a new corrective migration.
+- Semantic codes (`raise exception 'SOME_CODE'`) are documented in `docs/db/semantic-codes.json`.
+- Any new semantic code added in `sql/helpers/` or `sql/rpc/` must be added to `docs/db/semantic-codes.json` in the same PR/commit.
+- Do not register semantic codes from historical snapshots in `supabase/migrations/**`; the catalog scope is only canonical SQL under `sql/**`.
 
 ## Testing Guidelines
 There is no automated test suite in this repo yet. For now:
