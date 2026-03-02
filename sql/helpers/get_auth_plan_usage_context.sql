@@ -144,8 +144,7 @@ begin
     into u_registers
   from public.cash_registers cr
   join public.stores s on s.id = cr.store_id
-  where s.business_id = v_store.business_id
-    and cr.is_active = true;
+  where s.business_id = v_store.business_id;
 
   select count(*)
     into u_categories
