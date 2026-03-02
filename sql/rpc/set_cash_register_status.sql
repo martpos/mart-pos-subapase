@@ -20,7 +20,8 @@ declare
   v_plan_ctx jsonb;
   v_register public.cash_registers;
   v_max_registers int;
-  v_total_registers int;
+  v_active_registers int;
+  v_business_id uuid;
 begin
   if p_cash_register_id is null or p_employee_id is null or p_active is null then
     raise exception 'BAD_REQUEST';
@@ -46,14 +47,21 @@ begin
   end if;
 
   v_max_registers := (v_plan_ctx #>> '{limits,max_cash_registers}')::int;
-  v_total_registers := coalesce((v_plan_ctx #>> '{usage,cash_registers}')::int, 0);
+  v_business_id := (v_ctx ->> 'business_id')::uuid;
 
   if v_max_registers < 0 then
     raise exception 'PLAN_INVALID_MAX_CASH_REGISTERS';
   end if;
 
   if p_active = true and coalesce(v_register.is_active, false) = false then
-    if v_max_registers is not null and v_total_registers >= v_max_registers then
+    select count(*)
+      into v_active_registers
+    from public.cash_registers cr
+    join public.stores s on s.id = cr.store_id
+    where s.business_id = v_business_id
+      and cr.is_active = true;
+
+    if v_max_registers is not null and v_active_registers >= v_max_registers then
       raise exception 'PLAN_LIMIT_REACHED_CASH_REGISTERS';
     end if;
   end if;
