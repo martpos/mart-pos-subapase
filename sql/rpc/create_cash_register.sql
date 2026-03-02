@@ -66,7 +66,7 @@ begin
   values (
     p_store_id,
     btrim(p_name),
-    crypt(p_pin, gen_salt('bf')),
+    encode(extensions.digest(p_pin, 'sha256'), 'hex'),
     true
   )
   returning *
