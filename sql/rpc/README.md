@@ -13,3 +13,4 @@ Store canonical RPC function definitions exposed to clients.
 - `update_employee_role.sql`: defines `public.update_employee_role` with actor-context validation (`p_actor_employee_id`) and role-change guardrails.
 - `change_employee_pin.sql`: defines `public.change_employee_pin` with actor-context validation (`p_actor_employee_id`) and employee status checks.
 - `set_employee_data.sql`: defines `public.set_employee_data` with actor-context validation (`p_actor_employee_id`) for employee profile updates.
+- `accept_employee_invitation.sql`: defines `public.accept_employee_invitation` for invited users to accept pending invitations.
