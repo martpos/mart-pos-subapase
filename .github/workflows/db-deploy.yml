@@ -1,6 +1,12 @@
 name: db-deploy
 
 on:
+  push:
+    branches:
+      - master
+    paths:
+      - "supabase/**"
+      - ".github/workflows/db-deploy.yml"
   workflow_dispatch:
 
 jobs:
