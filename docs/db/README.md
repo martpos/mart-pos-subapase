@@ -6,6 +6,8 @@
 - `docs/db/`: conventions and operational notes.
 - `docs/db/rls-playbook.md`: baseline patterns and anti-patterns for RLS.
 - `docs/db/runbooks/`: operational procedures for rollback/failures/hotfixes.
+- `docs/db/semantic-codes.json`: semantic error code catalog used by SQL RPC/helpers.
+- `docs/db/release-notes.md`: changelog for database-facing contracts (including semantic code catalog version).
 
 ## Daily Flow
 1. Create a new migration:
@@ -31,6 +33,14 @@
 ## Local Checks
 - `bash scripts/check-migration-naming.sh`
 - `bash scripts/check-migration-safety.sh`
+- `bash scripts/check-semantic-codes.sh`
+
+## Semantic Code Catalog
+- Source of truth: `docs/db/semantic-codes.json`.
+- Scope: only canonical SQL under `sql/**` (`sql/helpers`, `sql/rpc`), never historical snapshots in `supabase/migrations/**`.
+- CI rule: every `raise exception 'SOME_CODE'` in `sql/**/*.sql` must exist in `semantic-codes.json`.
+- Versioning: bump `semantic-codes.json.version` when `codes` entries change (add, remove, rename, meaning change).
+- Release notes: when bumping catalog `version`, add an entry to `docs/db/release-notes.md` with the new version and semantic-code changes.
 
 ## Suggested Commit Messages
 - `db: add products table and indexes`

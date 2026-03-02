@@ -28,3 +28,6 @@ jobs:
 
       - name: Validate migration safety
         run: bash scripts/check-migration-safety.sh
+
+      - name: Validate semantic codes catalog
+        run: bash scripts/check-semantic-codes.sh
