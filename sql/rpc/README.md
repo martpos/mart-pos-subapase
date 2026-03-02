@@ -7,6 +7,7 @@ Store canonical RPC function definitions exposed to clients.
 - `product/create_product.sql`: defines `public.create_product_secure`, protected product creation RPC requiring `p_store_id` and `p_employee_id`.
 - `product/set_product_data.sql`: defines `public.set_product_data` with actor-context validation (`p_employee_id`) for product updates.
 - `product/set_product_active_status.sql`: defines `public.set_product_active_status` with actor-context validation (`p_employee_id`) for product status updates.
+- `product/stock_movements.sql`: defines stock movement RPCs (`create_product_stock_in`, `create_product_stock_in_with_expiration`, `create_product_stock_out`, `create_product_stock_out_from_batch`) with actor-context validation (`p_employee_id`).
 - `cash_register/create_cash_register.sql`: defines `public.create_cash_register` using actor context + plan usage helpers.
 - `cash_register/set_cash_register_data.sql`: defines `public.set_cash_register_data` with actor-context validation (`p_employee_id`) for cash-register data updates.
 - `cash_register/set_cash_register_status.sql`: defines `public.set_cash_register_status` using actor context + plan usage helpers.
