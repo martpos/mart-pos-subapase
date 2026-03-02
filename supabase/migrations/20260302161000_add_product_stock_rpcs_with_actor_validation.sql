@@ -4,16 +4,16 @@ drop function if exists public.create_product_stock_in(
   uuid,
   uuid,
   numeric,
-  numeric,
-  uuid
+  uuid,
+  numeric
 );
 
 create or replace function public.create_product_stock_in(
   p_store_id uuid,
   p_product_id uuid,
   p_qty numeric,
-  p_cost numeric default null,
-  p_employee_id uuid
+  p_employee_id uuid,
+  p_cost numeric default null
 ) returns uuid
 language plpgsql
 security definer
@@ -78,24 +78,24 @@ alter function public.create_product_stock_in(
   uuid,
   uuid,
   numeric,
-  numeric,
-  uuid
+  uuid,
+  numeric
 ) owner to postgres;
 
 revoke all on function public.create_product_stock_in(
   uuid,
   uuid,
   numeric,
-  numeric,
-  uuid
+  uuid,
+  numeric
 ) from public;
 
 grant execute on function public.create_product_stock_in(
   uuid,
   uuid,
   numeric,
-  numeric,
-  uuid
+  uuid,
+  numeric
 ) to authenticated, service_role;
 
 drop function if exists public.create_product_stock_in_with_expiration(
@@ -103,8 +103,8 @@ drop function if exists public.create_product_stock_in_with_expiration(
   uuid,
   numeric,
   timestamp with time zone,
-  numeric,
-  uuid
+  uuid,
+  numeric
 );
 
 create or replace function public.create_product_stock_in_with_expiration(
@@ -112,8 +112,8 @@ create or replace function public.create_product_stock_in_with_expiration(
   p_product_id uuid,
   p_qty numeric,
   p_expiration_date timestamp with time zone,
-  p_cost numeric default null,
-  p_employee_id uuid
+  p_employee_id uuid,
+  p_cost numeric default null
 ) returns uuid
 language plpgsql
 security definer
@@ -206,8 +206,8 @@ alter function public.create_product_stock_in_with_expiration(
   uuid,
   numeric,
   timestamp with time zone,
-  numeric,
-  uuid
+  uuid,
+  numeric
 ) owner to postgres;
 
 revoke all on function public.create_product_stock_in_with_expiration(
@@ -215,8 +215,8 @@ revoke all on function public.create_product_stock_in_with_expiration(
   uuid,
   numeric,
   timestamp with time zone,
-  numeric,
-  uuid
+  uuid,
+  numeric
 ) from public;
 
 grant execute on function public.create_product_stock_in_with_expiration(
@@ -224,24 +224,24 @@ grant execute on function public.create_product_stock_in_with_expiration(
   uuid,
   numeric,
   timestamp with time zone,
-  numeric,
-  uuid
+  uuid,
+  numeric
 ) to authenticated, service_role;
 
 drop function if exists public.create_product_stock_out(
   uuid,
   uuid,
   numeric,
-  text,
-  uuid
+  uuid,
+  text
 );
 
 create or replace function public.create_product_stock_out(
   p_store_id uuid,
   p_product_id uuid,
   p_qty numeric,
-  p_reason text default null,
-  p_employee_id uuid
+  p_employee_id uuid,
+  p_reason text default null
 ) returns uuid
 language plpgsql
 security definer
@@ -306,40 +306,40 @@ alter function public.create_product_stock_out(
   uuid,
   uuid,
   numeric,
-  text,
-  uuid
+  uuid,
+  text
 ) owner to postgres;
 
 revoke all on function public.create_product_stock_out(
   uuid,
   uuid,
   numeric,
-  text,
-  uuid
+  uuid,
+  text
 ) from public;
 
 grant execute on function public.create_product_stock_out(
   uuid,
   uuid,
   numeric,
-  text,
-  uuid
+  uuid,
+  text
 ) to authenticated, service_role;
 
 drop function if exists public.create_product_stock_out_from_batch(
   uuid,
   uuid,
   numeric,
-  text,
-  uuid
+  uuid,
+  text
 );
 
 create or replace function public.create_product_stock_out_from_batch(
   p_store_id uuid,
   p_batch_id uuid,
   p_qty numeric,
-  p_reason text default 'manual_adjust',
-  p_employee_id uuid
+  p_employee_id uuid,
+  p_reason text default 'manual_adjust'
 ) returns uuid
 language plpgsql
 security definer
@@ -417,22 +417,22 @@ alter function public.create_product_stock_out_from_batch(
   uuid,
   uuid,
   numeric,
-  text,
-  uuid
+  uuid,
+  text
 ) owner to postgres;
 
 revoke all on function public.create_product_stock_out_from_batch(
   uuid,
   uuid,
   numeric,
-  text,
-  uuid
+  uuid,
+  text
 ) from public;
 
 grant execute on function public.create_product_stock_out_from_batch(
   uuid,
   uuid,
   numeric,
-  text,
-  uuid
+  uuid,
+  text
 ) to authenticated, service_role;
