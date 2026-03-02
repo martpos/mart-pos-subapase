@@ -10,3 +10,5 @@ Store canonical RPC function definitions exposed to clients.
 - `change_cash_register_pin.sql`: defines `public.change_cash_register_pin` using actor context helper.
 - `create_invitation_employee.sql`: defines `public.create_invitation_employee` with actor-context validation (`p_employee_id`) and employee plan-limit checks.
 - `delete_pending_invitation_employee.sql`: defines `public.delete_pending_invitation_employee` with actor-context validation (`p_actor_employee_id`) to remove pending invitations.
+- `update_employee_role.sql`: defines `public.update_employee_role` with actor-context validation (`p_actor_employee_id`) and role-change guardrails.
+- `change_employee_pin.sql`: defines `public.change_employee_pin` with actor-context validation (`p_actor_employee_id`) and employee status checks.
