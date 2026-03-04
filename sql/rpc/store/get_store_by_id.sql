@@ -10,7 +10,7 @@ security definer
 set search_path = 'public', 'app', 'extensions', 'pg_temp'
 as $$
 declare
-  v_self public.employees;
+  v_ctx jsonb;
   v_store public.stores;
 begin
   if p_store_id is null then
@@ -18,6 +18,8 @@ begin
   end if;
 
   set local row_security = off;
+
+  v_ctx := public.require_rpc_auth_store_context(p_store_id);
 
   select *
     into v_store
@@ -27,28 +29,6 @@ begin
 
   if not found then
     raise exception 'STORE_NOT_FOUND';
-  end if;
-
-  v_self := app.current_employee_in_store(p_store_id);
-
-  if v_self.id is null then
-    raise exception 'ACCESS_DENIED_NOT_ALLOWED_AUTH_USER';
-  end if;
-
-  if not v_self.is_active then
-    raise exception 'EMPLOYEE_INACTIVE';
-  end if;
-
-  if v_self.is_fired then
-    raise exception 'EMPLOYEE_FIRED';
-  end if;
-
-  if coalesce(v_self.invitation_status::text, 'pending') <> 'accepted' then
-    raise exception 'EMPLOYEE_NOT_APPROVED';
-  end if;
-
-  if v_store.is_active is distinct from true then
-    raise exception 'STORE_INACTIVE';
   end if;
 
   return json_build_object(
@@ -62,8 +42,8 @@ begin
     'is_active', v_store.is_active,
     'created_at', v_store.created_at,
     'updated_at', v_store.updated_at,
-    'current_user_role', v_self.role,
-    'current_employee_id', v_self.id
+    'current_user_role', v_ctx ->> 'auth_actor_role',
+    'current_employee_id', (v_ctx ->> 'auth_employee_id')::uuid
   );
 end;
 $$;

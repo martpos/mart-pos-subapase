@@ -25,21 +25,13 @@ security definer
 set search_path = 'public', 'app', 'extensions', 'pg_temp'
 as $$
 declare
-  v_self public.employees;
+  v_ctx jsonb;
 begin
   set local row_security = off;
 
-  v_self := app.current_employee_in_store(p_store_id);
+  v_ctx := public.require_rpc_auth_store_context(p_store_id);
 
-  if v_self.id is null then
-    raise exception 'ACCESS_DENIED_NOT_ALLOWED_AUTH_USER';
-  end if;
-
-  if not v_self.is_active then
-    raise exception 'EMPLOYEE_INACTIVE';
-  end if;
-
-  if v_self.role not in ('owner', 'admin') then
+  if coalesce(v_ctx ->> 'auth_actor_role', '') not in ('owner', 'admin') then
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
   end if;
 
@@ -60,7 +52,7 @@ begin
       e.created_at
     from public.employees e
     where e.store_id = p_store_id
-      and (v_self.role = 'owner' or e.is_active = true)
+      and ((v_ctx ->> 'auth_actor_role') = 'owner' or e.is_active = true)
     order by e.created_at;
 end;
 $$;
