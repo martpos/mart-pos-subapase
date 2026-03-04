@@ -1,5 +1,54 @@
 -- Add original_price and cost to sale_items and persist both from create_sale_pos.
 
+drop function if exists public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  uuid
+);
+
+drop function if exists public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  uuid
+);
+
+drop function if exists public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  boolean,
+  numeric,
+  uuid
+);
+
+drop function if exists public.create_sale_pos(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  boolean,
+  numeric,
+  uuid
+);
+
 alter table public.sale_items
   add column if not exists original_price numeric(14,2);
 
@@ -284,3 +333,203 @@ alter function public.create_sale_pos(
   numeric,
   uuid
 ) owner to postgres;
+
+create or replace function public.create_sale(
+  p_store_id uuid,
+  p_cash_session_id uuid,
+  p_items jsonb,
+  p_method public.payment_method,
+  p_amount numeric,
+  p_employee_id uuid
+) returns public.sales
+language plpgsql
+security definer
+set search_path = 'public', 'app', 'extensions', 'pg_temp'
+as $$
+begin
+  return public.create_sale_pos(
+    p_store_id,
+    p_cash_session_id,
+    p_items,
+    p_method,
+    p_amount,
+    null,
+    null,
+    null,
+    false,
+    0,
+    p_employee_id
+  );
+end;
+$$;
+
+create or replace function public.create_sale(
+  p_store_id uuid,
+  p_cash_session_id uuid,
+  p_items jsonb,
+  p_method public.payment_method,
+  p_amount numeric,
+  p_invoice_id bigint,
+  p_money_received numeric,
+  p_sale_date timestamptz,
+  p_employee_id uuid
+) returns public.sales
+language plpgsql
+security definer
+set search_path = 'public', 'app', 'extensions', 'pg_temp'
+as $$
+begin
+  return public.create_sale_pos(
+    p_store_id,
+    p_cash_session_id,
+    p_items,
+    p_method,
+    p_amount,
+    p_invoice_id,
+    p_money_received,
+    p_sale_date,
+    false,
+    0,
+    p_employee_id
+  );
+end;
+$$;
+
+create or replace function public.create_sale(
+  p_store_id uuid,
+  p_cash_session_id uuid,
+  p_items jsonb,
+  p_method public.payment_method,
+  p_amount numeric,
+  p_invoice_id bigint,
+  p_money_received numeric,
+  p_sale_date timestamptz,
+  p_is_offline boolean,
+  p_change_amount numeric,
+  p_employee_id uuid
+) returns public.sales
+language plpgsql
+security definer
+set search_path = 'public', 'app', 'extensions', 'pg_temp'
+as $$
+begin
+  return public.create_sale_pos(
+    p_store_id,
+    p_cash_session_id,
+    p_items,
+    p_method,
+    p_amount,
+    p_invoice_id,
+    p_money_received,
+    p_sale_date,
+    p_is_offline,
+    p_change_amount,
+    p_employee_id
+  );
+end;
+$$;
+
+alter function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  uuid
+) owner to postgres;
+
+alter function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  uuid
+) owner to postgres;
+
+alter function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  boolean,
+  numeric,
+  uuid
+) owner to postgres;
+
+revoke all on function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  uuid
+) from public;
+
+revoke all on function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  uuid
+) from public;
+
+revoke all on function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  boolean,
+  numeric,
+  uuid
+) from public;
+
+grant execute on function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  uuid
+) to authenticated, service_role;
+
+grant execute on function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  uuid
+) to authenticated, service_role;
+
+grant execute on function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  boolean,
+  numeric,
+  uuid
+) to authenticated, service_role;
