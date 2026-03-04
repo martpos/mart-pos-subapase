@@ -22,6 +22,7 @@
 - Do not edit old migrations already applied in shared environments.
 - To correct previous behavior, create a new migration.
 - Every schema/RPC/helper object touched in `supabase/migrations/**` must be mirrored in canonical SQL under `sql/**`; if missing, create the canonical file in the same PR.
+- In canonical SQL (`sql/**`), RPC files must keep only their own canonical `drop function if exists` signature; remove legacy/old-signature drops from canonical files and keep those only in migrations.
 - Keep naming in `snake_case`.
 - Add indexes for frequent filters and joins.
 - Add `created_at` and `updated_at` in business tables when relevant.

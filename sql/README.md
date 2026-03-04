@@ -24,5 +24,9 @@ Rule: if a migration introduces or modifies an object that is not yet tracked
 under `sql/**`, create/update its canonical file in the same change (for
 example, tables in `sql/tables`, RPCs in `sql/rpc`, helpers in `sql/helpers`).
 
+RPC canonical rule: in `sql/rpc/**`, keep only the RPC's own canonical
+`drop function if exists` signature inside each file. Legacy overload/signature
+drops must stay in migrations, not in canonical RPC files.
+
 Do not execute files from this folder directly in production without creating a
 migration file.
