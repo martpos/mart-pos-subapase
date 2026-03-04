@@ -10,6 +10,8 @@ Store canonical RPC function definitions exposed to clients.
 - `product/set_product_active_status.sql`: defines `public.set_product_active_status` with actor-context validation (`p_employee_id`) for product status updates.
 - `product/stock_movements.sql`: defines stock movement RPCs (`create_product_stock_in`, `create_product_stock_in_with_expiration`, `create_product_stock_out`, `create_product_stock_out_from_batch`) with actor-context validation (`p_employee_id`).
 - `cash_register/create_cash_register.sql`: defines `public.create_cash_register` using actor context + plan usage helpers.
+- `cash_register/open_cash_session.sql`: defines `public.open_cash_session(p_cash_register_id, p_opening_cash, p_pin, p_actor_employee_id)` with actor-context validation and register PIN checks.
+- `cash_register/close_cash_session.sql`: defines `public.close_cash_session(p_session_id, p_closing_cash, p_pin, p_actor_employee_id)` with actor-context validation and register PIN checks.
 - `cash_register/set_cash_register_data.sql`: defines `public.set_cash_register_data` with actor-context validation (`p_employee_id`) for cash-register data updates.
 - `cash_register/set_cash_register_status.sql`: defines `public.set_cash_register_status` using actor context + plan usage helpers.
 - `cash_register/change_cash_register_pin.sql`: defines `public.change_cash_register_pin` using actor context helper.
@@ -23,6 +25,7 @@ Store canonical RPC function definitions exposed to clients.
 - `employee/set_employee_data.sql`: defines `public.set_employee_data` with actor-context validation (`p_actor_employee_id`) for employee profile updates.
 - `employee/accept_employee_invitation.sql`: defines `public.accept_employee_invitation` for invited users to accept pending invitations.
 - `sale/create_sale.sql`: defines `public.create_sale` overloads (all requiring `p_employee_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
+- `sale/get_sales_by_register.sql`: defines `public.get_sales_by_register(p_cash_register_id, p_cash_session_id, p_invoice_id, p_limit, p_offset, p_actor_employee_id)` protected by actor-context helper (owner/admin only).
 - `sale/get_sales_history.sql`: defines `public.get_sales_history(..., p_employee_id, p_actor_employee_id, p_limit, p_offset, p_sale_id)` ensuring `employee_name` resolves from `sales.employee_id` (sale actor), with actor-context owner/admin checks.
 - `sale/get_sales_trend.sql`: defines `public.get_sales_trend(p_store_id, p_range, p_employee_id)` protected by actor-context helper (owner/admin only).
 - `sale/get_monthly_sales_comparison.sql`: defines `public.get_monthly_sales_comparison(p_store_id, p_employee_id)` protected by actor-context helper (owner/admin only).
