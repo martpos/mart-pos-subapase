@@ -15,6 +15,7 @@ This repository is currently database-first and organized around Supabase:
 
 Add new schema changes only through `supabase/migrations/` using timestamped migration files.
 Keep new RPC SQL files under `sql/rpc/<domain>/` (do not place new domain RPCs at `sql/rpc/` root).
+Any object changed/created in migrations must also be reflected in canonical SQL under `sql/**` (tables in `sql/tables`, RPC in `sql/rpc`, helpers in `sql/helpers`, etc.); if the canonical file does not exist yet, create it in the same change.
 
 ## Build, Test, and Development Commands
 - `supabase link --project-ref <project_ref>`: links local repo to remote Supabase project.

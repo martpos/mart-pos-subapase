@@ -53,6 +53,9 @@ declare
   v_disc numeric;
   v_taxamount numeric;
   v_pname text;
+  v_product_name text;
+  v_original_price numeric(14,2);
+  v_cost numeric(14,2);
   v_has_exp boolean;
   v_sale_date timestamptz;
 begin
@@ -179,6 +182,23 @@ begin
     v_taxamount := coalesce((v_item ->> 'tax')::numeric, 0);
     v_pname := nullif(v_item ->> 'name', '');
 
+    select
+      p.name,
+      p.price,
+      p.cost_price,
+      p.has_expiration
+      into v_product_name,
+           v_original_price,
+           v_cost,
+           v_has_exp
+    from public.products p
+    where p.id = v_pid
+    limit 1;
+
+    if not found then
+      raise exception 'PRODUCT_NOT_FOUND';
+    end if;
+
     insert into public.sale_items (
       sale_id,
       store_id,
@@ -186,6 +206,8 @@ begin
       employee_id,
       name,
       quantity,
+      original_price,
+      cost,
       unit_price,
       discount_amount,
       tax_amount
@@ -195,17 +217,14 @@ begin
       p_store_id,
       v_pid,
       v_actor_employee_id,
-      coalesce(v_pname, (select p.name from public.products p where p.id = v_pid)),
+      coalesce(v_pname, v_product_name),
       v_qty,
+      coalesce(v_original_price, v_price),
+      coalesce(v_cost, 0),
       v_price,
       v_disc,
       v_taxamount
     );
-
-    select p.has_expiration
-      into v_has_exp
-    from public.products p
-    where p.id = v_pid;
 
     if v_has_exp then
       perform public.consume_stock_fefo(
