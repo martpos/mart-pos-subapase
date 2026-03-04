@@ -28,7 +28,7 @@ create or replace function public.create_sale_pos(
   p_is_offline boolean default false,
   p_change_amount numeric default 0,
   p_employee_id uuid default null
-) returns uuid
+) returns public.sales
 language plpgsql
 security definer
 set search_path = 'public', 'app', 'extensions', 'pg_temp'
@@ -38,7 +38,7 @@ declare
   v_plan_ctx jsonb;
   v_actor_employee_id uuid;
   v_sess record;
-  v_sale uuid;
+  v_sale public.sales;
   v_business uuid;
   v_max_sales_per_month int;
   v_sales_current_month int;
@@ -166,7 +166,7 @@ begin
     p_invoice_id,
     v_sale_date
   )
-  returning id
+  returning *
     into v_sale;
 
   for v_item in
@@ -191,7 +191,7 @@ begin
       tax_amount
     )
     values (
-      v_sale,
+      v_sale.id,
       p_store_id,
       v_pid,
       v_actor_employee_id,
@@ -212,7 +212,7 @@ begin
         p_store_id,
         v_pid,
         v_qty,
-        v_sale
+        v_sale.id
       );
     else
       insert into public.stock_movements (
@@ -232,7 +232,7 @@ begin
         v_qty,
         'sale',
         'sales',
-        v_sale,
+        v_sale.id,
         v_actor_employee_id
       );
     end if;
@@ -250,7 +250,7 @@ create or replace function public.create_sale(
   p_method public.payment_method,
   p_amount numeric,
   p_employee_id uuid
-) returns uuid
+) returns public.sales
 language plpgsql
 security definer
 set search_path = 'public', 'app', 'extensions', 'pg_temp'
@@ -283,7 +283,7 @@ create or replace function public.create_sale(
   p_money_received numeric,
   p_sale_date timestamptz,
   p_employee_id uuid
-) returns uuid
+) returns public.sales
 language plpgsql
 security definer
 set search_path = 'public', 'app', 'extensions', 'pg_temp'
@@ -318,7 +318,7 @@ create or replace function public.create_sale(
   p_is_offline boolean,
   p_change_amount numeric,
   p_employee_id uuid
-) returns uuid
+) returns public.sales
 language plpgsql
 security definer
 set search_path = 'public', 'app', 'extensions', 'pg_temp'
