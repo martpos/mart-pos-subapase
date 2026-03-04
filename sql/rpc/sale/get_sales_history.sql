@@ -7,6 +7,7 @@ drop function if exists public.get_sales_history(
   timestamptz,
   public.sale_status,
   uuid,
+  uuid,
   int,
   int,
   uuid
@@ -18,6 +19,7 @@ create or replace function public.get_sales_history(
   p_end_date timestamptz default null,
   p_status public.sale_status default null,
   p_employee_id uuid default null,
+  p_actor_employee_id uuid default null,
   p_limit int default 20,
   p_offset int default 0,
   p_sale_id uuid default null
@@ -42,21 +44,13 @@ security definer
 set search_path = 'public', 'app', 'extensions', 'pg_temp'
 as $$
 declare
-  v_self public.employees;
+  v_ctx jsonb;
 begin
   set local row_security = off;
 
-  v_self := app.current_employee_in_store(p_store_id);
+  v_ctx := public.require_rpc_actor_context(p_store_id, p_actor_employee_id);
 
-  if v_self.id is null then
-    raise exception 'ACCESS_DENIED_NOT_ALLOWED_AUTH_USER';
-  end if;
-
-  if not v_self.is_active then
-    raise exception 'EMPLOYEE_INACTIVE';
-  end if;
-
-  if v_self.role::text not in ('owner', 'admin') then
+  if coalesce(v_ctx ->> 'target_employee_role', '') not in ('owner', 'admin') then
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
   end if;
 
@@ -101,6 +95,7 @@ revoke all on function public.get_sales_history(
   timestamptz,
   public.sale_status,
   uuid,
+  uuid,
   int,
   int,
   uuid
@@ -111,6 +106,7 @@ grant execute on function public.get_sales_history(
   timestamptz,
   timestamptz,
   public.sale_status,
+  uuid,
   uuid,
   int,
   int,
