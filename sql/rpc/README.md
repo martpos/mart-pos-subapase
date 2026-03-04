@@ -19,3 +19,4 @@ Store canonical RPC function definitions exposed to clients.
 - `employee/set_employee_status.sql`: defines `public.set_employee_status` with actor/plan helper validation and employee-limit checks on activation.
 - `employee/set_employee_data.sql`: defines `public.set_employee_data` with actor-context validation (`p_actor_employee_id`) for employee profile updates.
 - `employee/accept_employee_invitation.sql`: defines `public.accept_employee_invitation` for invited users to accept pending invitations.
+- `sale/create_sale.sql`: defines `public.create_sale` overloads (all requiring `p_employee_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
