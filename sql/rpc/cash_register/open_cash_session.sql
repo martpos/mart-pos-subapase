@@ -62,7 +62,7 @@ begin
       raise exception 'PIN_REQUIRED';
     end if;
 
-    if crypt(p_pin, v_register.pin_hash) <> v_register.pin_hash then
+    if encode(extensions.digest(p_pin, 'sha256'), 'hex') <> v_register.pin_hash then
       raise exception 'PIN_INVALID';
     end if;
   end if;
