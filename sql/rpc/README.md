@@ -25,8 +25,8 @@ Store canonical RPC function definitions exposed to clients.
 - `employee/set_employee_data.sql`: defines `public.set_employee_data` with actor-context validation (`p_actor_employee_id`) for employee profile updates.
 - `employee/accept_employee_invitation.sql`: defines `public.accept_employee_invitation` for invited users to accept pending invitations.
 - `customer/create_customer.sql`: defines `public.create_customer(..., p_actor_employee_id)` with actor-context validation.
-- `customer/get_customers.sql`: defines `public.get_customers(..., p_actor_employee_id)` with actor-context validation and masked sensitive fields for cashier role.
-- `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_actor_employee_id)` with actor-context validation and masked sensitive fields for cashier role.
+- `customer/get_customers.sql`: defines `public.get_customers(..., p_actor_employee_id)` with actor-context validation.
+- `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_actor_employee_id)` with actor-context validation.
 - `customer/set_customer_data.sql`: defines `public.set_customer_data(..., p_actor_employee_id)` with actor-context validation.
 - `customer/set_customer_status.sql`: defines `public.set_customer_status(p_customer_id, p_is_active, p_actor_employee_id)` with actor-context validation (owner/admin).
 - `sale/create_sale.sql`: defines `public.create_sale` overloads (requiring `p_employee_id`, optional `p_customer_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
