@@ -37,6 +37,7 @@ set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
   v_ctx jsonb;
+  v_is_cashier boolean := false;
 begin
   if p_store_id is null or p_actor_employee_id is null then
     raise exception 'BAD_REQUEST';
@@ -54,17 +55,59 @@ begin
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
   end if;
 
+  v_is_cashier := coalesce(v_ctx ->> 'target_employee_role', '') = 'cashier';
+
   return query
   select
     c.id,
     c.store_id,
     c.business_id,
     c.full_name,
-    c.phone,
-    c.email,
-    c.document_id,
-    c.address,
-    c.notes,
+    case
+      when v_is_cashier then
+        case
+          when c.phone is null then null
+          when length(c.phone) <= 4 then repeat('*', length(c.phone))
+          else left(c.phone, 3) || repeat('*', greatest(length(c.phone) - 7, 4)) || right(c.phone, 4)
+        end
+      else c.phone
+    end as phone,
+    case
+      when v_is_cashier then
+        case
+          when c.email is null then null
+          when position('@' in c.email) = 0 then repeat('*', greatest(length(c.email), 4))
+          else
+            left(split_part(c.email, '@', 1), 1)
+            || repeat('*', greatest(length(split_part(c.email, '@', 1)) - 1, 2))
+            || '@'
+            || left(split_part(c.email, '@', 2), 1)
+            || repeat('*', greatest(length(split_part(c.email, '@', 2)) - 1, 2))
+        end
+      else c.email
+    end as email,
+    case
+      when v_is_cashier then
+        case
+          when c.document_id is null then null
+          when length(c.document_id) <= 4 then repeat('*', length(c.document_id))
+          else left(c.document_id, 2) || repeat('*', greatest(length(c.document_id) - 4, 4)) || right(c.document_id, 2)
+        end
+      else c.document_id
+    end as document_id,
+    case
+      when v_is_cashier then
+        case
+          when c.address is null then null
+          when length(c.address) <= 6 then repeat('*', length(c.address))
+          else left(c.address, 6) || repeat('*', greatest(length(c.address) - 6, 4))
+        end
+      else c.address
+    end as address,
+    case
+      when v_is_cashier then null
+      else c.notes
+    end as notes,
     c.is_active,
     c.created_at,
     c.updated_at,
