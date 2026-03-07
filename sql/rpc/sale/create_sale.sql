@@ -13,6 +13,21 @@ drop function if exists public.create_sale_pos(
   timestamptz,
   boolean,
   numeric,
+  uuid,
+  uuid
+);
+
+drop function if exists public.create_sale_pos(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  boolean,
+  numeric,
   uuid
 );
 
@@ -27,7 +42,8 @@ create or replace function public.create_sale_pos(
   p_sale_date timestamptz default null,
   p_is_offline boolean default false,
   p_change_amount numeric default 0,
-  p_employee_id uuid default null
+  p_employee_id uuid default null,
+  p_customer_id uuid default null
 ) returns public.sales
 language plpgsql
 security definer
@@ -58,6 +74,7 @@ declare
   v_cost numeric(14,2);
   v_has_exp boolean;
   v_sale_date timestamptz;
+  v_customer public.customers;
 begin
   if p_store_id is null
      or p_cash_session_id is null
@@ -108,6 +125,23 @@ begin
 
   v_sale_date := coalesce(p_sale_date, now());
 
+  if p_customer_id is not null then
+    select *
+      into v_customer
+    from public.customers c
+    where c.id = p_customer_id
+      and c.store_id = p_store_id
+    limit 1;
+
+    if not found then
+      raise exception 'CUSTOMER_NOT_FOUND';
+    end if;
+
+    if v_customer.is_active is distinct from true then
+      raise exception 'CUSTOMER_INACTIVE';
+    end if;
+  end if;
+
   for v_item in
     select * from jsonb_array_elements(coalesce(p_items, '[]'::jsonb))
   loop
@@ -143,6 +177,7 @@ begin
     payment_amount,
     money_received,
     change_amount,
+    customer_id,
     is_offline,
     paid_at,
     invoice_id,
@@ -164,6 +199,7 @@ begin
     p_amount,
     p_money_received,
     coalesce(p_change_amount, 0),
+    p_customer_id,
     coalesce(p_is_offline, false),
     v_sale_date,
     p_invoice_id,
@@ -359,12 +395,154 @@ begin
 end;
 $$;
 
+-- Overload 4 (with customer)
+create or replace function public.create_sale(
+  p_store_id uuid,
+  p_cash_session_id uuid,
+  p_items jsonb,
+  p_method public.payment_method,
+  p_amount numeric,
+  p_employee_id uuid,
+  p_customer_id uuid
+) returns public.sales
+language plpgsql
+security definer
+set search_path = 'public', 'app', 'extensions', 'pg_temp'
+as $$
+begin
+  return public.create_sale_pos(
+    p_store_id,
+    p_cash_session_id,
+    p_items,
+    p_method,
+    p_amount,
+    null,
+    null,
+    null,
+    false,
+    0,
+    p_employee_id,
+    p_customer_id
+  );
+end;
+$$;
+
+-- Overload 5 (with customer)
+create or replace function public.create_sale(
+  p_store_id uuid,
+  p_cash_session_id uuid,
+  p_items jsonb,
+  p_method public.payment_method,
+  p_amount numeric,
+  p_invoice_id bigint,
+  p_money_received numeric,
+  p_sale_date timestamptz,
+  p_employee_id uuid,
+  p_customer_id uuid
+) returns public.sales
+language plpgsql
+security definer
+set search_path = 'public', 'app', 'extensions', 'pg_temp'
+as $$
+begin
+  return public.create_sale_pos(
+    p_store_id,
+    p_cash_session_id,
+    p_items,
+    p_method,
+    p_amount,
+    p_invoice_id,
+    p_money_received,
+    p_sale_date,
+    false,
+    0,
+    p_employee_id,
+    p_customer_id
+  );
+end;
+$$;
+
+-- Overload 6 (with customer)
+create or replace function public.create_sale(
+  p_store_id uuid,
+  p_cash_session_id uuid,
+  p_items jsonb,
+  p_method public.payment_method,
+  p_amount numeric,
+  p_invoice_id bigint,
+  p_money_received numeric,
+  p_sale_date timestamptz,
+  p_is_offline boolean,
+  p_change_amount numeric,
+  p_employee_id uuid,
+  p_customer_id uuid
+) returns public.sales
+language plpgsql
+security definer
+set search_path = 'public', 'app', 'extensions', 'pg_temp'
+as $$
+begin
+  return public.create_sale_pos(
+    p_store_id,
+    p_cash_session_id,
+    p_items,
+    p_method,
+    p_amount,
+    p_invoice_id,
+    p_money_received,
+    p_sale_date,
+    p_is_offline,
+    p_change_amount,
+    p_employee_id,
+    p_customer_id
+  );
+end;
+$$;
+
 revoke all on function public.create_sale(
   uuid,
   uuid,
   jsonb,
   public.payment_method,
   numeric,
+  uuid
+) from public;
+
+revoke all on function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  uuid,
+  uuid
+) from public;
+
+revoke all on function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  uuid,
+  uuid
+) from public;
+
+revoke all on function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  boolean,
+  numeric,
+  uuid,
   uuid
 ) from public;
 
@@ -400,6 +578,44 @@ grant execute on function public.create_sale(
   jsonb,
   public.payment_method,
   numeric,
+  uuid
+) to authenticated, service_role;
+
+grant execute on function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  uuid,
+  uuid
+) to authenticated, service_role;
+
+grant execute on function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  uuid,
+  uuid
+) to authenticated, service_role;
+
+grant execute on function public.create_sale(
+  uuid,
+  uuid,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  boolean,
+  numeric,
+  uuid,
   uuid
 ) to authenticated, service_role;
 

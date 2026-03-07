@@ -45,6 +45,12 @@
     { "code": "CASH_REGISTER_INACTIVE", "category": "store_product_register", "description": "Cash register exists but is inactive." },
     { "code": "CASH_REGISTER_NAME_REQUIRED", "category": "store_product_register", "description": "Cash register name is missing or empty." },
     { "code": "CASH_REGISTER_PIN_REQUIRED", "category": "store_product_register", "description": "Cash register PIN is missing or empty." },
+    { "code": "CUSTOMER_NOT_FOUND", "category": "store_product_register", "description": "Customer does not exist." },
+    { "code": "CUSTOMER_INACTIVE", "category": "store_product_register", "description": "Customer exists but is inactive." },
+    { "code": "CUSTOMER_NAME_REQUIRED", "category": "store_product_register", "description": "Customer name is missing or empty." },
+    { "code": "CUSTOMER_PHONE_REQUIRED", "category": "store_product_register", "description": "Customer phone is missing or empty." },
+    { "code": "CUSTOMER_ALREADY_EXISTS_PHONE", "category": "store_product_register", "description": "Customer phone already exists in store scope." },
+    { "code": "CUSTOMER_ALREADY_EXISTS_EMAIL", "category": "store_product_register", "description": "Customer email already exists in store scope." },
 
     { "code": "EMPLOYEE_NOT_FOUND", "category": "employee_invitation", "description": "Employee does not exist." },
     { "code": "EMPLOYEE_STORE_MISMATCH", "category": "employee_invitation", "description": "Employee does not belong to expected store scope." },

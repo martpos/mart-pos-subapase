@@ -1,0 +1,116 @@
+-- Canonical RPC: update customer data with actor-context validation.
+
+drop function if exists public.set_customer_data(
+  uuid,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  uuid
+);
+
+create or replace function public.set_customer_data(
+  p_customer_id uuid,
+  p_full_name text default null,
+  p_phone text default null,
+  p_email text default null,
+  p_document_id text default null,
+  p_address text default null,
+  p_notes text default null,
+  p_actor_employee_id uuid default null
+) returns json
+language plpgsql
+security definer
+set search_path = 'public', 'extensions', 'pg_temp'
+as $$
+declare
+  v_ctx jsonb;
+  v_target public.customers;
+  v_updated public.customers;
+begin
+  if p_customer_id is null or p_actor_employee_id is null then
+    raise exception 'BAD_REQUEST';
+  end if;
+
+  set local row_security = off;
+
+  select *
+    into v_target
+  from public.customers c
+  where c.id = p_customer_id
+  limit 1;
+
+  if not found then
+    raise exception 'CUSTOMER_NOT_FOUND';
+  end if;
+
+  v_ctx := public.require_rpc_actor_context(v_target.store_id, p_actor_employee_id);
+
+  if coalesce(v_ctx ->> 'target_employee_role', '') not in ('owner', 'admin', 'cashier') then
+    raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
+  end if;
+
+  if p_full_name is not null and btrim(p_full_name) = '' then
+    raise exception 'CUSTOMER_NAME_REQUIRED';
+  end if;
+
+  if p_phone is not null and btrim(p_phone) = '' then
+    raise exception 'CUSTOMER_PHONE_REQUIRED';
+  end if;
+
+  update public.customers c
+  set full_name = coalesce(nullif(btrim(p_full_name), ''), c.full_name),
+      phone = coalesce(nullif(btrim(p_phone), ''), c.phone),
+      email = case when p_email is null then c.email else nullif(btrim(p_email), '') end,
+      document_id = case when p_document_id is null then c.document_id else nullif(btrim(p_document_id), '') end,
+      address = case when p_address is null then c.address else nullif(btrim(p_address), '') end,
+      notes = case when p_notes is null then c.notes else nullif(btrim(p_notes), '') end,
+      updated_by_employee_id = (v_ctx ->> 'target_employee_id')::uuid,
+      updated_at = now()
+  where c.id = p_customer_id
+  returning *
+    into v_updated;
+
+  return json_build_object(
+    'id', v_updated.id,
+    'full_name', v_updated.full_name,
+    'phone', v_updated.phone,
+    'email', v_updated.email,
+    'document_id', v_updated.document_id,
+    'address', v_updated.address,
+    'notes', v_updated.notes,
+    'is_active', v_updated.is_active,
+    'updated_at', v_updated.updated_at
+  );
+exception
+  when unique_violation then
+    if p_email is not null and btrim(p_email) <> '' then
+      raise exception 'CUSTOMER_ALREADY_EXISTS_EMAIL';
+    end if;
+    raise exception 'CUSTOMER_ALREADY_EXISTS_PHONE';
+end;
+$$;
+
+revoke all on function public.set_customer_data(
+  uuid,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  uuid
+) from public;
+
+grant execute on function public.set_customer_data(
+  uuid,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  uuid
+) to authenticated, service_role;

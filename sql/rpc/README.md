@@ -24,7 +24,12 @@ Store canonical RPC function definitions exposed to clients.
 - `employee/set_employee_status.sql`: defines `public.set_employee_status` with actor/plan helper validation and employee-limit checks on activation.
 - `employee/set_employee_data.sql`: defines `public.set_employee_data` with actor-context validation (`p_actor_employee_id`) for employee profile updates.
 - `employee/accept_employee_invitation.sql`: defines `public.accept_employee_invitation` for invited users to accept pending invitations.
-- `sale/create_sale.sql`: defines `public.create_sale` overloads (all requiring `p_employee_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
+- `customer/create_customer.sql`: defines `public.create_customer(..., p_actor_employee_id)` with actor-context validation.
+- `customer/get_customers.sql`: defines `public.get_customers(..., p_actor_employee_id)` with actor-context validation.
+- `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_actor_employee_id)` with actor-context validation.
+- `customer/set_customer_data.sql`: defines `public.set_customer_data(..., p_actor_employee_id)` with actor-context validation.
+- `customer/set_customer_status.sql`: defines `public.set_customer_status(p_customer_id, p_is_active, p_actor_employee_id)` with actor-context validation (owner/admin).
+- `sale/create_sale.sql`: defines `public.create_sale` overloads (requiring `p_employee_id`, optional `p_customer_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
 - `sale/get_sales_by_register.sql`: defines `public.get_sales_by_register(p_cash_register_id, p_cash_session_id, p_invoice_id, p_limit, p_offset, p_actor_employee_id)` protected by actor-context helper (owner/admin only).
 - `sale/get_sales_history.sql`: defines `public.get_sales_history(..., p_employee_id, p_actor_employee_id, p_limit, p_offset, p_sale_id)` ensuring `employee_name` resolves from `sales.employee_id` (sale actor), with actor-context owner/admin checks.
 - `sale/get_sales_trend.sql`: defines `public.get_sales_trend(p_store_id, p_range, p_employee_id)` protected by actor-context helper (owner/admin only).
