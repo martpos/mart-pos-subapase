@@ -50,9 +50,7 @@ begin
   limit 1;
 
   if not found then
-    v_session_id := null;
-    v_session_status := 'SESSION_NOT_FOUND';
-    v_session_opened_at := null;
+    raise exception 'SESSION_NOT_FOUND';
   end if;
 
   return json_build_object(

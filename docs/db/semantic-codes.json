@@ -43,6 +43,7 @@
     { "code": "CATEGORY_INACTIVE", "category": "store_product_register", "description": "Category exists but is inactive." },
     { "code": "CASH_REGISTER_NOT_FOUND", "category": "store_product_register", "description": "Cash register does not exist." },
     { "code": "CASH_REGISTER_INACTIVE", "category": "store_product_register", "description": "Cash register exists but is inactive." },
+    { "code": "SESSION_NOT_FOUND", "category": "store_product_register", "description": "Open cash session was not found for the target cash register." },
     { "code": "CASH_REGISTER_NAME_REQUIRED", "category": "store_product_register", "description": "Cash register name is missing or empty." },
     { "code": "CASH_REGISTER_PIN_REQUIRED", "category": "store_product_register", "description": "Cash register PIN is missing or empty." },
     { "code": "CUSTOMER_NOT_FOUND", "category": "store_product_register", "description": "Customer does not exist." },
