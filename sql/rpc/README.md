@@ -6,6 +6,7 @@ Store canonical RPC function definitions exposed to clients.
 - `rpc_noop.sql`: minimal test RPC.
 - `product/create_product.sql`: defines `public.create_product_secure`, protected product creation RPC requiring `p_store_id` and `p_employee_id`.
 - `product/get_store_products.sql`: defines `public.get_store_products(p_store_id, p_search, p_product_id, p_sku, p_status, p_limit, p_offset)` auth protected (owner/admin only).
+- `product/search_products.sql`: defines `public.search_products(p_store_id, p_term, p_mode)` protected by authenticated store-context helper (no role gate).
 - `product/set_product_data.sql`: defines `public.set_product_data` with actor-context validation (`p_employee_id`) for product updates.
 - `product/set_product_active_status.sql`: defines `public.set_product_active_status` with actor-context validation (`p_employee_id`) for product status updates.
 - `product/stock_movements.sql`: defines stock movement RPCs (`create_product_stock_in`, `create_product_stock_in_with_expiration`, `create_product_stock_out`, `create_product_stock_out_from_batch`) with actor-context validation (`p_employee_id`).
