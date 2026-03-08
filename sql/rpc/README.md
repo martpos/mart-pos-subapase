@@ -13,6 +13,7 @@ Store canonical RPC function definitions exposed to clients.
 - `cash_register/create_cash_register.sql`: defines `public.create_cash_register` using actor context + plan usage helpers.
 - `cash_register/open_cash_session.sql`: defines `public.open_cash_session(p_cash_register_id, p_opening_cash, p_pin, p_actor_employee_id)` with actor-context validation and register PIN checks.
 - `cash_register/close_cash_session.sql`: defines `public.close_cash_session(p_session_id, p_closing_cash, p_pin, p_actor_employee_id)` with actor-context validation and register PIN checks.
+- `cash_register/get_pos_context.sql`: defines `public.get_pos_context(p_store_id, p_cash_register_id)` protected by authenticated store-context helper and includes `session.opened_at`.
 - `cash_register/set_cash_register_data.sql`: defines `public.set_cash_register_data` with actor-context validation (`p_employee_id`) for cash-register data updates.
 - `cash_register/set_cash_register_status.sql`: defines `public.set_cash_register_status` using actor context + plan usage helpers.
 - `cash_register/change_cash_register_pin.sql`: defines `public.change_cash_register_pin` using actor context helper.
