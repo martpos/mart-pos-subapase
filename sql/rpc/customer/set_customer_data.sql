@@ -8,6 +8,17 @@ drop function if exists public.set_customer_data(
   text,
   text,
   text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  integer,
+  integer,
+  integer,
+  jsonb,
   uuid
 );
 
@@ -19,6 +30,17 @@ create or replace function public.set_customer_data(
   p_document_id text default null,
   p_address text default null,
   p_notes text default null,
+  p_legal_name text default null,
+  p_trade_name text default null,
+  p_billing_email text default null,
+  p_billing_phone text default null,
+  p_document_type_code text default null,
+  p_document_number text default null,
+  p_dv text default null,
+  p_municipality_id integer default null,
+  p_organization_type_id integer default null,
+  p_tribute_id integer default null,
+  p_fiscal_responsibilities jsonb default null,
   p_actor_employee_id uuid default null
 ) returns json
 language plpgsql
@@ -60,6 +82,18 @@ begin
     raise exception 'CUSTOMER_PHONE_REQUIRED';
   end if;
 
+  if p_document_type_code is not null and btrim(p_document_type_code) = '' then
+    raise exception 'BAD_REQUEST';
+  end if;
+
+  if p_document_number is not null and btrim(p_document_number) = '' then
+    raise exception 'BAD_REQUEST';
+  end if;
+
+  if p_fiscal_responsibilities is not null and jsonb_typeof(p_fiscal_responsibilities) <> 'array' then
+    raise exception 'BAD_REQUEST';
+  end if;
+
   update public.customers c
   set full_name = coalesce(nullif(btrim(p_full_name), ''), c.full_name),
       phone = coalesce(nullif(btrim(p_phone), ''), c.phone),
@@ -67,8 +101,18 @@ begin
       document_id = case when p_document_id is null then c.document_id else nullif(btrim(p_document_id), '') end,
       address = case when p_address is null then c.address else nullif(btrim(p_address), '') end,
       notes = case when p_notes is null then c.notes else nullif(btrim(p_notes), '') end,
-      updated_by_employee_id = (v_ctx ->> 'target_employee_id')::uuid,
-      updated_at = now()
+      legal_name = case when p_legal_name is null then c.legal_name else nullif(btrim(p_legal_name), '') end,
+      trade_name = case when p_trade_name is null then c.trade_name else nullif(btrim(p_trade_name), '') end,
+      billing_email = case when p_billing_email is null then c.billing_email else nullif(btrim(p_billing_email), '') end,
+      billing_phone = case when p_billing_phone is null then c.billing_phone else nullif(btrim(p_billing_phone), '') end,
+      document_type_code = case when p_document_type_code is null then c.document_type_code else nullif(btrim(p_document_type_code), '') end,
+      document_number = case when p_document_number is null then c.document_number else nullif(btrim(p_document_number), '') end,
+      dv = case when p_dv is null then c.dv else nullif(btrim(p_dv), '') end,
+      municipality_id = coalesce(p_municipality_id, c.municipality_id),
+      organization_type_id = coalesce(p_organization_type_id, c.organization_type_id),
+      tribute_id = coalesce(p_tribute_id, c.tribute_id),
+      fiscal_responsibilities = coalesce(p_fiscal_responsibilities, c.fiscal_responsibilities),
+      updated_by_employee_id = (v_ctx ->> 'target_employee_id')::uuid
   where c.id = p_customer_id
   returning *
     into v_updated;
@@ -78,7 +122,19 @@ begin
     'full_name', v_updated.full_name,
     'phone', v_updated.phone,
     'email', v_updated.email,
+    'legal_name', v_updated.legal_name,
+    'trade_name', v_updated.trade_name,
+    'billing_email', v_updated.billing_email,
+    'billing_phone', v_updated.billing_phone,
+    'document_type_code', v_updated.document_type_code,
+    'document_number', v_updated.document_number,
     'document_id', v_updated.document_id,
+    'dv', v_updated.dv,
+    'municipality_id', v_updated.municipality_id,
+    'organization_type_id', v_updated.organization_type_id,
+    'tribute_id', v_updated.tribute_id,
+    'fiscal_responsibilities', v_updated.fiscal_responsibilities,
+    'is_fiscal_complete', v_updated.is_fiscal_complete,
     'address', v_updated.address,
     'notes', v_updated.notes,
     'is_active', v_updated.is_active,
@@ -101,6 +157,17 @@ revoke all on function public.set_customer_data(
   text,
   text,
   text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  integer,
+  integer,
+  integer,
+  jsonb,
   uuid
 ) from public;
 
@@ -112,5 +179,16 @@ grant execute on function public.set_customer_data(
   text,
   text,
   text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  integer,
+  integer,
+  integer,
+  jsonb,
   uuid
 ) to authenticated, service_role;

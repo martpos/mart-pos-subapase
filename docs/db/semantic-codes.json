@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "scope": [
     "sql/helpers",
     "sql/rpc"
@@ -44,6 +44,10 @@
     { "code": "CASH_REGISTER_NOT_FOUND", "category": "store_product_register", "description": "Cash register does not exist." },
     { "code": "CASH_REGISTER_INACTIVE", "category": "store_product_register", "description": "Cash register exists but is inactive." },
     { "code": "SESSION_NOT_FOUND", "category": "store_product_register", "description": "Open cash session was not found for the target cash register." },
+    { "code": "SESSION_ALREADY_OPEN", "category": "store_product_register", "description": "Cash register already has an open session." },
+    { "code": "SESSION_ALREADY_CLOSED", "category": "store_product_register", "description": "Cash session is already closed." },
+    { "code": "PIN_REQUIRED", "category": "store_product_register", "description": "PIN input is required." },
+    { "code": "PIN_INVALID", "category": "store_product_register", "description": "PIN validation failed." },
     { "code": "CASH_REGISTER_NAME_REQUIRED", "category": "store_product_register", "description": "Cash register name is missing or empty." },
     { "code": "CASH_REGISTER_PIN_REQUIRED", "category": "store_product_register", "description": "Cash register PIN is missing or empty." },
     { "code": "CUSTOMER_NOT_FOUND", "category": "store_product_register", "description": "Customer does not exist." },
@@ -81,6 +85,14 @@
     { "code": "INVALID_NUMERIC_VALUE", "category": "plan_limits_validation", "description": "Numeric input validation failed." },
     { "code": "INVALID_QUANTITY", "category": "plan_limits_validation", "description": "Quantity must be greater than zero." },
     { "code": "BATCH_NOT_FOUND", "category": "plan_limits_validation", "description": "Product batch was not found in target store." },
-    { "code": "INSUFFICIENT_BATCH_STOCK", "category": "plan_limits_validation", "description": "Batch quantity is insufficient for requested stock-out." }
+    { "code": "INSUFFICIENT_BATCH_STOCK", "category": "plan_limits_validation", "description": "Batch quantity is insufficient for requested stock-out." },
+
+    { "code": "FISCAL_SALE_NOT_FOUND", "category": "fiscal_module", "description": "Sale does not exist in the expected store scope." },
+    { "code": "FISCAL_PROFILE_NOT_FOUND", "category": "fiscal_module", "description": "Store fiscal profile is missing or disabled for target environment." },
+    { "code": "FISCAL_NUMBERING_RANGE_NOT_FOUND", "category": "fiscal_module", "description": "No active numbering range exists for store/environment/document type." },
+    { "code": "FISCAL_INVOICE_NOT_FOUND", "category": "fiscal_module", "description": "Electronic invoice was not found." },
+    { "code": "FISCAL_INVOICE_ALREADY_EXISTS_FOR_SALE", "category": "fiscal_module", "description": "Sale already has an associated electronic invoice." },
+    { "code": "FISCAL_INVOICE_NOT_VALIDATED", "category": "fiscal_module", "description": "Operation requires invoice status validated." },
+    { "code": "FISCAL_CREDIT_NOTE_NOT_FOUND", "category": "fiscal_module", "description": "Electronic credit note was not found." }
   ]
 }

@@ -25,3 +25,25 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: PRs now fail if SQL introduces `raise exception 'CODE'` not registered in `docs/db/semantic-codes.json`.
+
+## 2026-03-08
+
+- Date: 2026-03-08
+- Scope: migration / rpc / helper / rls
+- Summary: add fiscal Colombia module for Factus (tables, RPC lifecycle, RLS and seed reference catalogs).
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: FISCAL_SALE_NOT_FOUND, FISCAL_PROFILE_NOT_FOUND, FISCAL_NUMBERING_RANGE_NOT_FOUND, FISCAL_INVOICE_NOT_FOUND, FISCAL_INVOICE_ALREADY_EXISTS_FOR_SALE, FISCAL_INVOICE_NOT_VALIDATED, FISCAL_CREDIT_NOTE_NOT_FOUND, SESSION_ALREADY_OPEN, SESSION_ALREADY_CLOSED, PIN_REQUIRED, PIN_INVALID
+  - Changed: none
+  - Removed: none
+- Notes: fiscal writes are service-role only; authenticated users have tenant-scoped read access on fiscal documents.
+
+- Date: 2026-03-08
+- Scope: migration / customers / rpc
+- Summary: evolve `public.customers` with Colombia fiscal attributes, compatibility fallbacks, and fiscal completeness trigger.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: keeps POS legacy fields (`document_id`, `full_name`, `email`, `phone`) while fiscal RPC reads prefer new columns with fallback to legacy values.

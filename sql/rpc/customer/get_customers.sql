@@ -21,12 +21,18 @@ create or replace function public.get_customers(
   store_id uuid,
   business_id uuid,
   full_name text,
+  legal_name text,
   phone text,
+  billing_phone text,
   email text,
+  billing_email text,
+  document_type_code text,
+  document_number text,
   document_id text,
   address text,
   notes text,
   is_active boolean,
+  is_fiscal_complete boolean,
   created_at timestamptz,
   updated_at timestamptz,
   total_count bigint
@@ -60,12 +66,18 @@ begin
     c.store_id,
     c.business_id,
     c.full_name,
+    c.legal_name,
     c.phone,
+    c.billing_phone,
     c.email,
+    c.billing_email,
+    c.document_type_code,
+    c.document_number,
     c.document_id,
     c.address,
     c.notes,
     c.is_active,
+    c.is_fiscal_complete,
     c.created_at,
     c.updated_at,
     count(*) over() as total_count
@@ -76,8 +88,12 @@ begin
       p_search is null
       or (
         c.full_name ilike '%' || btrim(p_search) || '%'
+        or coalesce(c.legal_name, '') ilike '%' || btrim(p_search) || '%'
         or c.phone ilike '%' || btrim(p_search) || '%'
+        or coalesce(c.billing_phone, '') ilike '%' || btrim(p_search) || '%'
         or coalesce(c.email, '') ilike '%' || btrim(p_search) || '%'
+        or coalesce(c.billing_email, '') ilike '%' || btrim(p_search) || '%'
+        or coalesce(c.document_number, '') ilike '%' || btrim(p_search) || '%'
         or coalesce(c.document_id, '') ilike '%' || btrim(p_search) || '%'
       )
     )

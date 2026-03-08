@@ -8,6 +8,18 @@ create table if not exists public.customers (
   phone text not null,
   email text,
   document_id text,
+  legal_name text,
+  trade_name text,
+  billing_email text,
+  billing_phone text,
+  document_type_code text,
+  document_number text,
+  dv text,
+  municipality_id integer,
+  organization_type_id integer,
+  tribute_id integer,
+  fiscal_responsibilities jsonb not null default '[]'::jsonb,
+  is_fiscal_complete boolean not null default false,
   address text,
   notes text,
   is_active boolean not null default true,
@@ -17,6 +29,12 @@ create table if not exists public.customers (
   updated_at timestamptz not null default now(),
   constraint customers_full_name_check check (btrim(full_name) <> ''),
   constraint customers_phone_check check (btrim(phone) <> ''),
+  constraint customers_document_type_code_not_blank check (
+    document_type_code is null or btrim(document_type_code) <> ''
+  ),
+  constraint customers_document_number_not_blank check (
+    document_number is null or btrim(document_number) <> ''
+  ),
   constraint customers_store_phone_key unique (store_id, phone),
   constraint customers_store_email_key unique nulls not distinct (store_id, email),
   constraint customers_business_id_fkey
@@ -37,3 +55,13 @@ create index if not exists idx_customers_store_is_active
 
 create index if not exists idx_customers_store_full_name
   on public.customers(store_id, lower(full_name));
+
+create index if not exists idx_customers_store_document_number
+  on public.customers(store_id, document_number)
+  where document_number is not null;
+
+create index if not exists idx_customers_store_is_fiscal_complete
+  on public.customers(store_id, is_fiscal_complete);
+
+create index if not exists idx_customers_store_fiscal_name
+  on public.customers(store_id, lower(coalesce(legal_name, full_name)));

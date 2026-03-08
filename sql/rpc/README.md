@@ -28,9 +28,9 @@ Store canonical RPC function definitions exposed to clients.
 - `employee/set_employee_data.sql`: defines `public.set_employee_data` with actor-context validation (`p_actor_employee_id`) for employee profile updates.
 - `employee/accept_employee_invitation.sql`: defines `public.accept_employee_invitation` for invited users to accept pending invitations.
 - `customer/create_customer.sql`: defines `public.create_customer(..., p_actor_employee_id)` with actor-context validation.
-- `customer/get_customers.sql`: defines `public.get_customers(..., p_actor_employee_id)` with actor-context validation.
-- `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_actor_employee_id)` with actor-context validation.
-- `customer/set_customer_data.sql`: defines `public.set_customer_data(..., p_actor_employee_id)` with actor-context validation.
+- `customer/get_customers.sql`: defines `public.get_customers(..., p_actor_employee_id)` with actor-context validation, including fiscal readiness fields (`is_fiscal_complete`, fiscal contact/document data).
+- `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_actor_employee_id)` with actor-context validation, returning fiscal fields for e-invoicing.
+- `customer/set_customer_data.sql`: defines `public.set_customer_data(..., p_actor_employee_id)` with actor-context validation, supporting legacy and fiscal customer attributes.
 - `customer/set_customer_status.sql`: defines `public.set_customer_status(p_customer_id, p_is_active, p_actor_employee_id)` with actor-context validation (owner/admin).
 - `sale/create_sale.sql`: defines `public.create_sale` overloads (requiring `p_employee_id`, optional `p_customer_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
 - `sale/get_sales_by_register.sql`: defines `public.get_sales_by_register(p_cash_register_id, p_cash_session_id, p_invoice_id, p_limit, p_offset, p_actor_employee_id)` protected by actor-context helper (owner/admin only).
@@ -40,3 +40,12 @@ Store canonical RPC function definitions exposed to clients.
 - `store/get_user_stores.sql`: defines `public.get_user_stores` with authenticated authorization for owner or any active employee role, plus employee-state checks.
 - `store/get_store_by_id.sql`: defines `public.get_store_by_id(p_store_id)` with authenticated store-user authorization (owner/admin/cashier active and accepted).
 - `store/update_store.sql`: defines `public.update_store(p_store_id, p_employee_id, ...)` using actor-context helper (owner only).
+- `fiscal/fiscal_get_active_numbering_range.sql`: defines `public.fiscal_get_active_numbering_range(p_store_id, p_environment, p_document_type_code)` to resolve active Factus numbering range.
+- `fiscal/fiscal_create_invoice_draft.sql`: defines `public.fiscal_create_invoice_draft(p_store_id, p_sale_id, p_environment)` to create fiscal invoice draft and freeze line snapshots.
+- `fiscal/fiscal_mark_invoice_submitted.sql`: defines `public.fiscal_mark_invoice_submitted(p_invoice_id, p_request_payload)` to mark invoice submission.
+- `fiscal/fiscal_mark_invoice_validated.sql`: defines `public.fiscal_mark_invoice_validated(...)` to persist successful Factus invoice validation response.
+- `fiscal/fiscal_mark_invoice_failed.sql`: defines `public.fiscal_mark_invoice_failed(...)` to persist invoice submission failure.
+- `fiscal/fiscal_create_credit_note_draft.sql`: defines `public.fiscal_create_credit_note_draft(...)` to create draft credit note from a validated invoice.
+- `fiscal/fiscal_mark_credit_note_submitted.sql`: defines `public.fiscal_mark_credit_note_submitted(p_credit_note_id, p_request_payload)` to mark credit-note submission.
+- `fiscal/fiscal_mark_credit_note_validated.sql`: defines `public.fiscal_mark_credit_note_validated(...)` to persist successful credit-note validation response.
+- `fiscal/fiscal_mark_credit_note_failed.sql`: defines `public.fiscal_mark_credit_note_failed(...)` to persist credit-note submission failure.
