@@ -67,3 +67,13 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: previous positional calls remain compatible via default parameters.
+
+- Date: 2026-03-08
+- Scope: rpc / fiscal-sync
+- Summary: add fiscal sync RPCs for municipalities, store numbering ranges, and server-only Factus token persistence.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: token RPCs are service-role only; range/municipality sync is persisted in local tables; setup/readiness and active-range management RPCs were added for settings frontend flow.

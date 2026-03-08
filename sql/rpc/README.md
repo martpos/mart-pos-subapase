@@ -52,3 +52,11 @@ Store canonical RPC function definitions exposed to clients.
 - `fiscal/get_store_fiscal_profile.sql`: defines `public.get_store_fiscal_profile(p_store_id)` to fetch store fiscal profile and actor context (owner/admin).
 - `fiscal/create_store_fiscal_profile.sql`: defines `public.create_store_fiscal_profile(...)` to create store fiscal profile (owner/admin only).
 - `fiscal/set_store_fiscal_profile_data.sql`: defines `public.set_store_fiscal_profile_data(...)` to update store fiscal profile (owner/admin only).
+- `fiscal/upsert_fe_municipalities.sql`: defines `public.upsert_fe_municipalities(p_rows)` to bulk upsert municipalities catalog from Factus payloads.
+- `fiscal/get_fe_municipalities.sql`: defines `public.get_fe_municipalities(p_search, p_limit, p_offset)` for paginated municipality lookups in UI.
+- `fiscal/upsert_store_numbering_ranges.sql`: defines `public.upsert_store_numbering_ranges(p_store_id, p_environment, p_ranges)` to persist numbering ranges per store/environment.
+- `fiscal/get_store_numbering_ranges.sql`: defines `public.get_store_numbering_ranges(...)` for paginated range listing by store/environment/document status.
+- `fiscal/set_store_numbering_range_active.sql`: defines `public.set_store_numbering_range_active(...)` to activate one range and deactivate others for same store/environment/document type.
+- `fiscal/upsert_factus_api_token.sql`: defines `public.upsert_factus_api_token(...)` to persist Factus OAuth tokens per store/environment (service-role only).
+- `fiscal/get_factus_api_token.sql`: defines `public.get_factus_api_token(p_store_id, p_environment)` to fetch token metadata/content for backend orchestration (service-role only).
+- `fiscal/clear_factus_api_token.sql`: defines `public.clear_factus_api_token(p_store_id, p_environment)` to clear token values after revocation/errors (service-role only).
