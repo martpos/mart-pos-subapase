@@ -47,3 +47,23 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: keeps POS legacy fields (`document_id`, `full_name`, `email`, `phone`) while fiscal RPC reads prefer new columns with fallback to legacy values.
+
+- Date: 2026-03-08
+- Scope: rpc / settings
+- Summary: add store fiscal profile RPCs for create, update and fetch flows from frontend settings.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: FISCAL_PROFILE_ALREADY_EXISTS
+  - Changed: none
+  - Removed: none
+- Notes: RPCs are owner/admin only, validated through `require_rpc_auth_store_context`.
+
+- Date: 2026-03-08
+- Scope: rpc / customers
+- Summary: extend `create_customer` to accept fiscal optional attributes at creation time.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: previous positional calls remain compatible via default parameters.

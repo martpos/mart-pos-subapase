@@ -8,6 +8,28 @@ drop function if exists public.create_customer(
   text,
   text,
   text,
+  uuid,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  integer,
+  integer,
+  integer,
+  jsonb
+);
+
+drop function if exists public.create_customer(
+  uuid,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
   uuid
 );
 
@@ -19,7 +41,18 @@ create or replace function public.create_customer(
   p_document_id text default null,
   p_address text default null,
   p_notes text default null,
-  p_actor_employee_id uuid default null
+  p_actor_employee_id uuid default null,
+  p_legal_name text default null,
+  p_trade_name text default null,
+  p_billing_email text default null,
+  p_billing_phone text default null,
+  p_document_type_code text default null,
+  p_document_number text default null,
+  p_dv text default null,
+  p_municipality_id integer default null,
+  p_organization_type_id integer default null,
+  p_tribute_id integer default null,
+  p_fiscal_responsibilities jsonb default null
 ) returns public.customers
 language plpgsql
 security definer
@@ -40,6 +73,18 @@ begin
 
   if p_phone is null or btrim(p_phone) = '' then
     raise exception 'CUSTOMER_PHONE_REQUIRED';
+  end if;
+
+  if p_document_type_code is not null and btrim(p_document_type_code) = '' then
+    raise exception 'BAD_REQUEST';
+  end if;
+
+  if p_document_number is not null and btrim(p_document_number) = '' then
+    raise exception 'BAD_REQUEST';
+  end if;
+
+  if p_fiscal_responsibilities is not null and jsonb_typeof(p_fiscal_responsibilities) <> 'array' then
+    raise exception 'BAD_REQUEST';
   end if;
 
   set local row_security = off;
@@ -74,6 +119,13 @@ begin
     email,
     billing_email,
     document_number,
+    trade_name,
+    document_type_code,
+    dv,
+    municipality_id,
+    organization_type_id,
+    tribute_id,
+    fiscal_responsibilities,
     document_id,
     address,
     notes,
@@ -85,12 +137,19 @@ begin
     p_store_id,
     v_store.business_id,
     btrim(p_full_name),
-    btrim(p_full_name),
+    coalesce(nullif(btrim(p_legal_name), ''), btrim(p_full_name)),
     btrim(p_phone),
-    btrim(p_phone),
-    nullif(btrim(p_email), ''),
-    nullif(btrim(p_email), ''),
-    nullif(btrim(p_document_id), ''),
+    coalesce(nullif(btrim(p_billing_phone), ''), btrim(p_phone)),
+    nullif(btrim(coalesce(p_email, '')), ''),
+    coalesce(nullif(btrim(p_billing_email), ''), nullif(btrim(coalesce(p_email, '')), '')),
+    coalesce(nullif(btrim(p_document_number), ''), nullif(btrim(coalesce(p_document_id, '')), '')),
+    nullif(btrim(p_trade_name), ''),
+    nullif(btrim(p_document_type_code), ''),
+    nullif(btrim(p_dv), ''),
+    p_municipality_id,
+    p_organization_type_id,
+    p_tribute_id,
+    coalesce(p_fiscal_responsibilities, '[]'::jsonb),
     nullif(btrim(p_document_id), ''),
     nullif(btrim(p_address), ''),
     nullif(btrim(p_notes), ''),
@@ -119,7 +178,18 @@ revoke all on function public.create_customer(
   text,
   text,
   text,
-  uuid
+  uuid,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  integer,
+  integer,
+  integer,
+  jsonb
 ) from public;
 
 grant execute on function public.create_customer(
@@ -130,5 +200,16 @@ grant execute on function public.create_customer(
   text,
   text,
   text,
-  uuid
+  uuid,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  integer,
+  integer,
+  integer,
+  jsonb
 ) to authenticated, service_role;

@@ -27,7 +27,7 @@ Store canonical RPC function definitions exposed to clients.
 - `employee/set_employee_status.sql`: defines `public.set_employee_status` with actor/plan helper validation and employee-limit checks on activation.
 - `employee/set_employee_data.sql`: defines `public.set_employee_data` with actor-context validation (`p_actor_employee_id`) for employee profile updates.
 - `employee/accept_employee_invitation.sql`: defines `public.accept_employee_invitation` for invited users to accept pending invitations.
-- `customer/create_customer.sql`: defines `public.create_customer(..., p_actor_employee_id)` with actor-context validation.
+- `customer/create_customer.sql`: defines `public.create_customer(..., p_actor_employee_id, ...fiscal_fields)` with actor-context validation, supporting legacy + fiscal optional attributes at creation time.
 - `customer/get_customers.sql`: defines `public.get_customers(..., p_actor_employee_id)` with actor-context validation, including fiscal readiness fields (`is_fiscal_complete`, fiscal contact/document data).
 - `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_actor_employee_id)` with actor-context validation, returning fiscal fields for e-invoicing.
 - `customer/set_customer_data.sql`: defines `public.set_customer_data(..., p_actor_employee_id)` with actor-context validation, supporting legacy and fiscal customer attributes.
@@ -49,3 +49,6 @@ Store canonical RPC function definitions exposed to clients.
 - `fiscal/fiscal_mark_credit_note_submitted.sql`: defines `public.fiscal_mark_credit_note_submitted(p_credit_note_id, p_request_payload)` to mark credit-note submission.
 - `fiscal/fiscal_mark_credit_note_validated.sql`: defines `public.fiscal_mark_credit_note_validated(...)` to persist successful credit-note validation response.
 - `fiscal/fiscal_mark_credit_note_failed.sql`: defines `public.fiscal_mark_credit_note_failed(...)` to persist credit-note submission failure.
+- `fiscal/get_store_fiscal_profile.sql`: defines `public.get_store_fiscal_profile(p_store_id)` to fetch store fiscal profile and actor context (owner/admin).
+- `fiscal/create_store_fiscal_profile.sql`: defines `public.create_store_fiscal_profile(...)` to create store fiscal profile (owner/admin only).
+- `fiscal/set_store_fiscal_profile_data.sql`: defines `public.set_store_fiscal_profile_data(...)` to update store fiscal profile (owner/admin only).
