@@ -137,3 +137,13 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: response now includes `sale_number` (`sales.invoice_id`), customer/session fields, payment amounts, currency, refund/offline flags, and notes for richer frontend history tables.
+
+- Date: 2026-03-09
+- Scope: migration / rpc / sale
+- Summary: add `get_sale_by_id_or_number` to fetch one sale by UUID or sale number for detail screens.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: RPC returns `found` flag, `has_electronic_invoice` boolean, sale header, `sale_items`, and linked electronic invoice metadata (`cufe`, `reference_code`, etc.) when present.
