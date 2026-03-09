@@ -107,3 +107,13 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: new `get_electronic_invoices` supports store/environment/status/search/date filters and returns `total_count` for pagination.
+
+- Date: 2026-03-09
+- Scope: migration / rpc / fiscal
+- Summary: extend `get_electronic_invoices` with sale context fields and item quantity aggregation.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: response now includes `sale_employee_name`, `sale_payment_method`, `sale_subtotal`, `sale_total`, `cash_register_name`, and `total_items_quantity`.

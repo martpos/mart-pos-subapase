@@ -56,7 +56,7 @@ Store canonical RPC function definitions exposed to clients.
 - `fiscal/get_fe_municipalities.sql`: defines `public.get_fe_municipalities(p_search, p_limit, p_offset)` for paginated municipality lookups in UI.
 - `fiscal/upsert_store_numbering_ranges.sql`: defines `public.upsert_store_numbering_ranges(p_store_id, p_environment, p_ranges)` to persist numbering ranges per store/environment.
 - `fiscal/get_store_numbering_ranges.sql`: defines `public.get_store_numbering_ranges(...)` for paginated range listing by store/environment/document status.
-- `fiscal/get_electronic_invoices.sql`: defines `public.get_electronic_invoices(...)` for paginated electronic-invoice listing with fiscal filters/search for frontend panels.
+- `fiscal/get_electronic_invoices.sql`: defines `public.get_electronic_invoices(...)` for paginated electronic-invoice listing with fiscal filters/search plus sale context (employee, payment method, totals, register name, item quantity sum).
 - `fiscal/set_store_numbering_range_active.sql`: defines `public.set_store_numbering_range_active(...)` to activate one range and deactivate others for same store/environment/document type.
 - `fiscal/upsert_factus_api_token.sql`: defines `public.upsert_factus_api_token(...)` to persist Factus OAuth tokens per store/environment (service-role only).
 - `fiscal/get_factus_api_token.sql`: defines `public.get_factus_api_token(p_store_id, p_environment)` to fetch token metadata/content for backend orchestration (service-role only).

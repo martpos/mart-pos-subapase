@@ -42,6 +42,12 @@ create or replace function public.get_electronic_invoices(
   customer_name text,
   customer_document text,
   total_amount numeric,
+  sale_subtotal numeric,
+  sale_total numeric,
+  sale_payment_method public.payment_method,
+  sale_employee_name text,
+  cash_register_name text,
+  total_items_quantity numeric,
   dian_status text,
   error_code text,
   error_message text,
@@ -119,6 +125,12 @@ begin
         nullif(ei.totals_snapshot ->> 'grand_total', '')::numeric,
         0::numeric
       ) as total_amount,
+      coalesce(s.subtotal, 0::numeric) as sale_subtotal,
+      coalesce(s.grand_total, 0::numeric) as sale_total,
+      s.payment_method as sale_payment_method,
+      coalesce(e.full_name, 'Unknown Employee') as sale_employee_name,
+      coalesce(cr.name, 'Sin caja') as cash_register_name,
+      coalesce(items.total_items_quantity, 0::numeric) as total_items_quantity,
       ei.dian_status,
       ei.error_code,
       ei.error_message,
@@ -132,6 +144,14 @@ begin
         where ecn.electronic_invoice_id = ei.id
       ) as credit_notes_count
     from public.electronic_invoices ei
+    left join public.sales s on s.id = ei.sale_id
+    left join public.employees e on e.id = s.employee_id
+    left join public.cash_registers cr on cr.id = s.cash_register_id
+    left join lateral (
+      select coalesce(sum(eii.quantity), 0::numeric) as total_items_quantity
+      from public.electronic_invoice_items eii
+      where eii.electronic_invoice_id = ei.id
+    ) items on true
     where ei.store_id = p_store_id
       and (p_environment is null or ei.environment = p_environment)
       and (p_status is null or ei.status = p_status)
@@ -171,6 +191,12 @@ begin
     f.customer_name,
     f.customer_document,
     f.total_amount,
+    f.sale_subtotal,
+    f.sale_total,
+    f.sale_payment_method,
+    f.sale_employee_name,
+    f.cash_register_name,
+    f.total_items_quantity,
     f.dian_status,
     f.error_code,
     f.error_message,
