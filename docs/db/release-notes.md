@@ -97,3 +97,13 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: frontend should send/read `address` again; keep using fiscal `document_number` + `document_type_code` (no `document_id`).
+
+- Date: 2026-03-08
+- Scope: migration / rpc / fiscal
+- Summary: add paginated fiscal RPC to list electronic invoices with frontend filters and totals metadata.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: new `get_electronic_invoices` supports store/environment/status/search/date filters and returns `total_count` for pagination.
