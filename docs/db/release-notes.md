@@ -87,3 +87,13 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: frontend must stop sending/reading `document_id` and `address` in customer contracts.
+
+- Date: 2026-03-08
+- Scope: migration / customers / rpc
+- Summary: restore `customers.address` while keeping `document_id` removed from model and RPC contracts.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: frontend should send/read `address` again; keep using fiscal `document_number` + `document_type_code` (no `document_id`).

@@ -6,6 +6,7 @@ drop function if exists public.set_customer_data(
   text,
   text,
   text,
+  text,
   uuid,
   text,
   text,
@@ -25,6 +26,7 @@ create or replace function public.set_customer_data(
   p_full_name text default null,
   p_phone text default null,
   p_email text default null,
+  p_address text default null,
   p_notes text default null,
   p_actor_employee_id uuid default null,
   p_legal_name text default null,
@@ -94,6 +96,7 @@ begin
   set full_name = coalesce(nullif(btrim(p_full_name), ''), c.full_name),
       phone = coalesce(nullif(btrim(p_phone), ''), c.phone),
       email = case when p_email is null then c.email else nullif(btrim(p_email), '') end,
+      address = case when p_address is null then c.address else nullif(btrim(p_address), '') end,
       notes = case when p_notes is null then c.notes else nullif(btrim(p_notes), '') end,
       legal_name = case when p_legal_name is null then c.legal_name else nullif(btrim(p_legal_name), '') end,
       trade_name = case when p_trade_name is null then c.trade_name else nullif(btrim(p_trade_name), '') end,
@@ -128,6 +131,7 @@ begin
     'tribute_id', v_updated.tribute_id,
     'fiscal_responsibilities', v_updated.fiscal_responsibilities,
     'is_fiscal_complete', v_updated.is_fiscal_complete,
+    'address', v_updated.address,
     'notes', v_updated.notes,
     'is_active', v_updated.is_active,
     'updated_at', v_updated.updated_at
@@ -143,6 +147,7 @@ $$;
 
 revoke all on function public.set_customer_data(
   uuid,
+  text,
   text,
   text,
   text,
@@ -163,6 +168,7 @@ revoke all on function public.set_customer_data(
 
 grant execute on function public.set_customer_data(
   uuid,
+  text,
   text,
   text,
   text,

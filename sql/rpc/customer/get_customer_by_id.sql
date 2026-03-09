@@ -55,6 +55,7 @@ begin
     'tribute_id', v_customer.tribute_id,
     'fiscal_responsibilities', v_customer.fiscal_responsibilities,
     'is_fiscal_complete', v_customer.is_fiscal_complete,
+    'address', v_customer.address,
     'notes', v_customer.notes,
     'is_active', v_customer.is_active,
     'created_at', v_customer.created_at,

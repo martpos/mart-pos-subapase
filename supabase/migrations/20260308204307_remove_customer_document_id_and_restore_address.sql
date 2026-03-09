@@ -1,73 +1,24 @@
--- Migration: remove_customer_document_id_and_address
+-- Migration: remove_customer_document_id_and_restore_address
 -- Created at: 20260308204307
 
 begin;
 
--- Drop dependent functions first (they still reference customers.document_id/address).
-drop function if exists public.create_customer(
-  uuid,
-  text,
-  text,
-  text,
-  text,
-  text,
-  text,
-  uuid,
-  text,
-  text,
-  text,
-  text,
-  text,
-  text,
-  text,
-  integer,
-  integer,
-  integer,
-  jsonb
-);
-
-drop function if exists public.set_customer_data(
-  uuid,
-  text,
-  text,
-  text,
-  text,
-  text,
-  text,
-  text,
-  text,
-  text,
-  text,
-  text,
-  text,
-  text,
-  integer,
-  integer,
-  integer,
-  jsonb,
-  uuid
-);
-
-drop function if exists public.get_customers(
-  uuid,
-  text,
-  boolean,
-  integer,
-  integer,
-  uuid
-);
-
-drop function if exists public.get_customer_by_id(uuid, uuid);
-
-drop function if exists public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env);
-
 drop trigger if exists trg_customers_sync_fiscal_completeness on public.customers;
 
-alter table public.customers
-  drop column if exists document_id,
-  drop column if exists address;
+-- Drop legacy function signatures that reference customers.document_id.
+drop function if exists public.create_customer(uuid, text, text, text, text, text, uuid, text, text, text, text, text, text, text, integer, integer, integer, jsonb);
+drop function if exists public.create_customer(uuid, text, text, text, text, uuid, text, text, text, text, text, text, text, integer, integer, integer, jsonb);
+drop function if exists public.set_customer_data(uuid, text, text, text, text, text, uuid, text, text, text, text, text, text, text, integer, integer, integer, jsonb);
+drop function if exists public.set_customer_data(uuid, text, text, text, text, uuid, text, text, text, text, text, text, text, integer, integer, integer, jsonb);
+drop function if exists public.get_customers(uuid, text, boolean, integer, integer, uuid);
+drop function if exists public.get_customer_by_id(uuid, uuid);
+drop function if exists public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env);
+
+alter table public.customers add column if not exists address text;
+alter table public.customers drop column if exists document_id;
 
 -- Canonical helper: maintain customers.is_fiscal_complete and updated_at consistency.
+
 create or replace function public.sync_customer_fiscal_completeness()
 returns trigger
 language plpgsql
@@ -85,6 +36,7 @@ begin
     nullif(btrim(coalesce(new.document_type_code, '')), '') is not null
     and v_document_number is not null
     and v_usable_name is not null
+    and nullif(btrim(coalesce(new.address, '')), '') is not null
     and new.municipality_id is not null
     and new.organization_type_id is not null
     and new.tribute_id is not null
@@ -99,18 +51,21 @@ begin
 end;
 $$;
 
+-- Canonical trigger declarations: customer fiscal completeness.
+
+drop trigger if exists trg_customers_sync_fiscal_completeness on public.customers;
+
 create trigger trg_customers_sync_fiscal_completeness
 before insert or update on public.customers
 for each row execute function public.sync_customer_fiscal_completeness();
 
--- Recalculate completeness after removing legacy columns.
-update public.customers
-set updated_at = updated_at
-where true;
+update public.customers set updated_at = updated_at where true;
 
 -- Canonical RPC: create customer with mandatory actor-context validation.
+
 drop function if exists public.create_customer(
   uuid,
+  text,
   text,
   text,
   text,
@@ -134,6 +89,7 @@ create or replace function public.create_customer(
   p_full_name text,
   p_phone text,
   p_email text default null,
+  p_address text default null,
   p_notes text default null,
   p_actor_employee_id uuid default null,
   p_legal_name text default null,
@@ -220,6 +176,7 @@ begin
     organization_type_id,
     tribute_id,
     fiscal_responsibilities,
+    address,
     notes,
     is_active,
     created_by_employee_id,
@@ -242,6 +199,7 @@ begin
     p_organization_type_id,
     p_tribute_id,
     coalesce(p_fiscal_responsibilities, '[]'::jsonb),
+    nullif(btrim(p_address), ''),
     nullif(btrim(p_notes), ''),
     true,
     (v_ctx ->> 'target_employee_id')::uuid,
@@ -266,6 +224,7 @@ revoke all on function public.create_customer(
   text,
   text,
   text,
+  text,
   uuid,
   text,
   text,
@@ -286,6 +245,7 @@ grant execute on function public.create_customer(
   text,
   text,
   text,
+  text,
   uuid,
   text,
   text,
@@ -301,6 +261,7 @@ grant execute on function public.create_customer(
 ) to authenticated, service_role;
 
 -- Canonical RPC: list customers with actor-context validation.
+
 drop function if exists public.get_customers(
   uuid,
   text,
@@ -329,6 +290,7 @@ create or replace function public.get_customers(
   billing_email text,
   document_type_code text,
   document_number text,
+  address text,
   notes text,
   is_active boolean,
   is_fiscal_complete boolean,
@@ -372,6 +334,7 @@ begin
     c.billing_email,
     c.document_type_code,
     c.document_number,
+    c.address,
     c.notes,
     c.is_active,
     c.is_fiscal_complete,
@@ -418,6 +381,7 @@ grant execute on function public.get_customers(
 ) to authenticated, service_role;
 
 -- Canonical RPC: fetch customer by id with actor-context validation.
+
 drop function if exists public.get_customer_by_id(uuid, uuid);
 
 create or replace function public.get_customer_by_id(
@@ -473,6 +437,7 @@ begin
     'tribute_id', v_customer.tribute_id,
     'fiscal_responsibilities', v_customer.fiscal_responsibilities,
     'is_fiscal_complete', v_customer.is_fiscal_complete,
+    'address', v_customer.address,
     'notes', v_customer.notes,
     'is_active', v_customer.is_active,
     'created_at', v_customer.created_at,
@@ -485,8 +450,10 @@ revoke all on function public.get_customer_by_id(uuid, uuid) from public;
 grant execute on function public.get_customer_by_id(uuid, uuid) to authenticated, service_role;
 
 -- Canonical RPC: update customer data with actor-context validation.
+
 drop function if exists public.set_customer_data(
   uuid,
+  text,
   text,
   text,
   text,
@@ -510,6 +477,7 @@ create or replace function public.set_customer_data(
   p_full_name text default null,
   p_phone text default null,
   p_email text default null,
+  p_address text default null,
   p_notes text default null,
   p_actor_employee_id uuid default null,
   p_legal_name text default null,
@@ -579,6 +547,7 @@ begin
   set full_name = coalesce(nullif(btrim(p_full_name), ''), c.full_name),
       phone = coalesce(nullif(btrim(p_phone), ''), c.phone),
       email = case when p_email is null then c.email else nullif(btrim(p_email), '') end,
+      address = case when p_address is null then c.address else nullif(btrim(p_address), '') end,
       notes = case when p_notes is null then c.notes else nullif(btrim(p_notes), '') end,
       legal_name = case when p_legal_name is null then c.legal_name else nullif(btrim(p_legal_name), '') end,
       trade_name = case when p_trade_name is null then c.trade_name else nullif(btrim(p_trade_name), '') end,
@@ -613,6 +582,7 @@ begin
     'tribute_id', v_updated.tribute_id,
     'fiscal_responsibilities', v_updated.fiscal_responsibilities,
     'is_fiscal_complete', v_updated.is_fiscal_complete,
+    'address', v_updated.address,
     'notes', v_updated.notes,
     'is_active', v_updated.is_active,
     'updated_at', v_updated.updated_at
@@ -628,6 +598,7 @@ $$;
 
 revoke all on function public.set_customer_data(
   uuid,
+  text,
   text,
   text,
   text,
@@ -648,6 +619,7 @@ revoke all on function public.set_customer_data(
 
 grant execute on function public.set_customer_data(
   uuid,
+  text,
   text,
   text,
   text,
@@ -783,7 +755,7 @@ begin
       'company', coalesce(v_customer.legal_name, v_customer.full_name, ''),
       'trade_name', coalesce(v_customer.trade_name, ''),
       'names', coalesce(v_customer.legal_name, v_customer.full_name, 'Consumidor final'),
-      'address', coalesce(v_profile.address, 'NA'),
+      'address', coalesce(v_customer.address, v_profile.address, 'NA'),
       'email', coalesce(v_customer.billing_email, v_customer.email, v_profile.email, 'na@example.com'),
       'phone', coalesce(v_customer.billing_phone, v_customer.phone, v_profile.phone, '0000000000'),
       'legal_organization_id', coalesce(v_customer.organization_type_id, 2),

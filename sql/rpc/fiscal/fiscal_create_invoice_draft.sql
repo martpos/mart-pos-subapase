@@ -115,7 +115,7 @@ begin
       'company', coalesce(v_customer.legal_name, v_customer.full_name, ''),
       'trade_name', coalesce(v_customer.trade_name, ''),
       'names', coalesce(v_customer.legal_name, v_customer.full_name, 'Consumidor final'),
-      'address', coalesce(v_profile.address, 'NA'),
+      'address', coalesce(v_customer.address, v_profile.address, 'NA'),
       'email', coalesce(v_customer.billing_email, v_customer.email, v_profile.email, 'na@example.com'),
       'phone', coalesce(v_customer.billing_phone, v_customer.phone, v_profile.phone, '0000000000'),
       'legal_organization_id', coalesce(v_customer.organization_type_id, 2),

@@ -19,6 +19,7 @@ create table if not exists public.customers (
   tribute_id integer,
   fiscal_responsibilities jsonb not null default '[]'::jsonb,
   is_fiscal_complete boolean not null default false,
+  address text,
   notes text,
   is_active boolean not null default true,
   created_by_employee_id uuid,

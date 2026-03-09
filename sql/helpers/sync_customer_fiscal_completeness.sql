@@ -17,6 +17,7 @@ begin
     nullif(btrim(coalesce(new.document_type_code, '')), '') is not null
     and v_document_number is not null
     and v_usable_name is not null
+    and nullif(btrim(coalesce(new.address, '')), '') is not null
     and new.municipality_id is not null
     and new.organization_type_id is not null
     and new.tribute_id is not null
