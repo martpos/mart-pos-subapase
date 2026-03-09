@@ -26,17 +26,29 @@ create or replace function public.get_sales_history(
 ) returns table (
   id uuid,
   sale_id uuid,
+  sale_number bigint,
   store_id uuid,
   cash_register_id uuid,
   cash_register_name text,
+  cash_session_id uuid,
   created_at timestamptz,
+  sale_date timestamptz,
+  customer_id uuid,
+  customer_name text,
   employee_name text,
   payment_method public.payment_method,
+  payment_amount numeric,
+  money_received numeric,
+  change_amount numeric,
+  currency_code text,
   subtotal numeric,
   discount numeric,
   tax numeric,
   total numeric,
   status public.sale_status,
+  is_refund boolean,
+  is_offline boolean,
+  notes text,
   total_count bigint
 )
 language plpgsql
@@ -58,23 +70,37 @@ begin
   select
     s.id as id,
     s.id as sale_id,
+    s.invoice_id as sale_number,
     s.store_id,
     s.cash_register_id,
     cr.name as cash_register_name,
+    s.cash_session_id,
     s.created_at,
+    s.sale_date,
+    s.customer_id,
+    c.full_name as customer_name,
     coalesce(e.full_name, 'Unknown Employee') as employee_name,
     s.payment_method,
+    s.payment_amount,
+    s.money_received,
+    s.change_amount,
+    s.currency_code,
     s.subtotal,
     s.discount_total as discount,
     s.tax_total as tax,
     s.grand_total as total,
     s.status,
+    s.is_refund,
+    s.is_offline,
+    s.notes,
     count(*) over() as total_count
   from public.sales s
   left join public.employees e
     on e.id = s.employee_id
   left join public.cash_registers cr
     on cr.id = s.cash_register_id
+  left join public.customers c
+    on c.id = s.customer_id
   where s.store_id = p_store_id
     and (p_start_date is null or s.created_at >= p_start_date)
     and (p_end_date is null or s.created_at <= p_end_date)

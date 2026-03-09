@@ -26,6 +26,7 @@ create or replace function public.get_electronic_invoices(
   id uuid,
   store_id uuid,
   sale_id uuid,
+  sale_number bigint,
   environment public.fiscal_env,
   status public.fiscal_doc_status,
   factus_bill_id bigint,
@@ -94,6 +95,7 @@ begin
       ei.id,
       ei.store_id,
       ei.sale_id,
+      ei.sale_number,
       ei.environment,
       ei.status,
       ei.factus_bill_id,
@@ -164,17 +166,22 @@ begin
         or coalesce(ei.invoice_number, '') ilike '%' || v_search || '%'
         or coalesce(ei.cufe, '') ilike '%' || v_search || '%'
         or ei.sale_id::text ilike '%' || v_search || '%'
+        or coalesce(ei.sale_number::text, '') ilike '%' || v_search || '%'
+        or coalesce(ei.error_code, '') ilike '%' || v_search || '%'
+        or coalesce(ei.error_message, '') ilike '%' || v_search || '%'
         or coalesce(ei.customer_snapshot ->> 'legal_name', '') ilike '%' || v_search || '%'
         or coalesce(ei.customer_snapshot ->> 'names', '') ilike '%' || v_search || '%'
         or coalesce(ei.customer_snapshot ->> 'full_name', '') ilike '%' || v_search || '%'
         or coalesce(ei.customer_snapshot ->> 'document_number', '') ilike '%' || v_search || '%'
         or coalesce(ei.customer_snapshot ->> 'identification', '') ilike '%' || v_search || '%'
+        or coalesce(e.full_name, '') ilike '%' || v_search || '%'
       )
   )
   select
     f.id,
     f.store_id,
     f.sale_id,
+    f.sale_number,
     f.environment,
     f.status,
     f.factus_bill_id,

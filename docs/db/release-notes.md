@@ -117,3 +117,23 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: response now includes `sale_employee_name`, `sale_payment_method`, `sale_subtotal`, `sale_total`, `cash_register_name`, and `total_items_quantity`.
+
+- Date: 2026-03-09
+- Scope: migration / rpc / fiscal / table
+- Summary: persist `sale_number` on `electronic_invoices` and extend invoice-list filters/search for frontend.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: `electronic_invoices.sale_number` is backfilled from `sales.invoice_id`; `get_electronic_invoices` supports explicit `p_status` filter and unified `p_search` by invoice/CUFE/sale/error/customer/cashier (including `sale_number`).
+
+- Date: 2026-03-09
+- Scope: migration / rpc / sales-history
+- Summary: extend `get_sales_history` response with `sale_number` and additional sale details.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: response now includes `sale_number` (`sales.invoice_id`), customer/session fields, payment amounts, currency, refund/offline flags, and notes for richer frontend history tables.

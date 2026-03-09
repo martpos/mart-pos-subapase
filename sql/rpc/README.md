@@ -34,7 +34,7 @@ Store canonical RPC function definitions exposed to clients.
 - `customer/set_customer_status.sql`: defines `public.set_customer_status(p_customer_id, p_is_active, p_actor_employee_id)` with actor-context validation (owner/admin).
 - `sale/create_sale.sql`: defines `public.create_sale` overloads (requiring `p_employee_id`, optional `p_customer_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
 - `sale/get_sales_by_register.sql`: defines `public.get_sales_by_register(p_cash_register_id, p_cash_session_id, p_invoice_id, p_limit, p_offset, p_actor_employee_id)` protected by actor-context helper (owner/admin only).
-- `sale/get_sales_history.sql`: defines `public.get_sales_history(..., p_employee_id, p_actor_employee_id, p_limit, p_offset, p_sale_id)` ensuring `employee_name` resolves from `sales.employee_id` (sale actor), with actor-context owner/admin checks.
+- `sale/get_sales_history.sql`: defines `public.get_sales_history(..., p_employee_id, p_actor_employee_id, p_limit, p_offset, p_sale_id)` ensuring `employee_name` resolves from `sales.employee_id` (sale actor), returning `sale_number` plus extended sale context (customer, session, payment, totals, flags), with actor-context owner/admin checks.
 - `sale/get_sales_trend.sql`: defines `public.get_sales_trend(p_store_id, p_range, p_employee_id)` protected by actor-context helper (owner/admin only).
 - `sale/get_monthly_sales_comparison.sql`: defines `public.get_monthly_sales_comparison(p_store_id, p_employee_id)` protected by actor-context helper (owner/admin only).
 - `store/get_user_stores.sql`: defines `public.get_user_stores` with authenticated authorization for owner or any active employee role, plus employee-state checks.
@@ -56,7 +56,7 @@ Store canonical RPC function definitions exposed to clients.
 - `fiscal/get_fe_municipalities.sql`: defines `public.get_fe_municipalities(p_search, p_limit, p_offset)` for paginated municipality lookups in UI.
 - `fiscal/upsert_store_numbering_ranges.sql`: defines `public.upsert_store_numbering_ranges(p_store_id, p_environment, p_ranges)` to persist numbering ranges per store/environment.
 - `fiscal/get_store_numbering_ranges.sql`: defines `public.get_store_numbering_ranges(...)` for paginated range listing by store/environment/document status.
-- `fiscal/get_electronic_invoices.sql`: defines `public.get_electronic_invoices(...)` for paginated electronic-invoice listing with fiscal filters/search plus sale context (employee, payment method, totals, register name, item quantity sum).
+- `fiscal/get_electronic_invoices.sql`: defines `public.get_electronic_invoices(...)` for paginated electronic-invoice listing with status/environment filters and search by invoice/CUFE/sale/error/customer/cashier (including `sale_number`) plus sale context (employee, payment method, totals, register name, item quantity sum).
 - `fiscal/set_store_numbering_range_active.sql`: defines `public.set_store_numbering_range_active(...)` to activate one range and deactivate others for same store/environment/document type.
 - `fiscal/upsert_factus_api_token.sql`: defines `public.upsert_factus_api_token(...)` to persist Factus OAuth tokens per store/environment (service-role only).
 - `fiscal/get_factus_api_token.sql`: defines `public.get_factus_api_token(p_store_id, p_environment)` to fetch token metadata/content for backend orchestration (service-role only).

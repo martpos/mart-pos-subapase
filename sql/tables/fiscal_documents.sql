@@ -63,6 +63,7 @@ create table if not exists public.electronic_invoices (
   id uuid primary key default extensions.uuid_generate_v4(),
   store_id uuid not null,
   sale_id uuid not null unique,
+  sale_number bigint,
   provider public.fiscal_provider not null default 'factus',
   environment public.fiscal_env not null,
   status public.fiscal_doc_status not null default 'draft',
@@ -110,6 +111,9 @@ create index if not exists idx_electronic_invoices_factus_bill_id
 
 create index if not exists idx_electronic_invoices_invoice_number
   on public.electronic_invoices(invoice_number);
+
+create index if not exists idx_electronic_invoices_store_sale_number
+  on public.electronic_invoices(store_id, sale_number);
 
 create table if not exists public.electronic_invoice_items (
   id uuid primary key default extensions.uuid_generate_v4(),

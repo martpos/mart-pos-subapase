@@ -80,6 +80,7 @@ begin
   insert into public.electronic_invoices (
     store_id,
     sale_id,
+    sale_number,
     provider,
     environment,
     status,
@@ -98,6 +99,7 @@ begin
   values (
     p_store_id,
     p_sale_id,
+    v_sale.invoice_id,
     'factus',
     p_environment,
     'draft',
