@@ -77,3 +77,13 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: token RPCs are service-role only; range/municipality sync is persisted in local tables; setup/readiness and active-range management RPCs were added for settings frontend flow.
+
+- Date: 2026-03-08
+- Scope: migration / customers / rpc
+- Summary: remove legacy `customers.document_id` and `customers.address`, and align customer/fiscal RPCs to use only fiscal document fields.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: frontend must stop sending/reading `document_id` and `address` in customer contracts.

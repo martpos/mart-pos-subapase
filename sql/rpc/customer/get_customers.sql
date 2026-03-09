@@ -28,8 +28,6 @@ create or replace function public.get_customers(
   billing_email text,
   document_type_code text,
   document_number text,
-  document_id text,
-  address text,
   notes text,
   is_active boolean,
   is_fiscal_complete boolean,
@@ -73,8 +71,6 @@ begin
     c.billing_email,
     c.document_type_code,
     c.document_number,
-    c.document_id,
-    c.address,
     c.notes,
     c.is_active,
     c.is_fiscal_complete,
@@ -94,7 +90,6 @@ begin
         or coalesce(c.email, '') ilike '%' || btrim(p_search) || '%'
         or coalesce(c.billing_email, '') ilike '%' || btrim(p_search) || '%'
         or coalesce(c.document_number, '') ilike '%' || btrim(p_search) || '%'
-        or coalesce(c.document_id, '') ilike '%' || btrim(p_search) || '%'
       )
     )
   order by c.created_at desc

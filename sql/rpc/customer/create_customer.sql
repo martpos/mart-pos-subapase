@@ -6,8 +6,6 @@ drop function if exists public.create_customer(
   text,
   text,
   text,
-  text,
-  text,
   uuid,
   text,
   text,
@@ -22,24 +20,11 @@ drop function if exists public.create_customer(
   jsonb
 );
 
-drop function if exists public.create_customer(
-  uuid,
-  text,
-  text,
-  text,
-  text,
-  text,
-  text,
-  uuid
-);
-
 create or replace function public.create_customer(
   p_store_id uuid,
   p_full_name text,
   p_phone text,
   p_email text default null,
-  p_document_id text default null,
-  p_address text default null,
   p_notes text default null,
   p_actor_employee_id uuid default null,
   p_legal_name text default null,
@@ -126,8 +111,6 @@ begin
     organization_type_id,
     tribute_id,
     fiscal_responsibilities,
-    document_id,
-    address,
     notes,
     is_active,
     created_by_employee_id,
@@ -142,7 +125,7 @@ begin
     coalesce(nullif(btrim(p_billing_phone), ''), btrim(p_phone)),
     nullif(btrim(coalesce(p_email, '')), ''),
     coalesce(nullif(btrim(p_billing_email), ''), nullif(btrim(coalesce(p_email, '')), '')),
-    coalesce(nullif(btrim(p_document_number), ''), nullif(btrim(coalesce(p_document_id, '')), '')),
+    nullif(btrim(p_document_number), ''),
     nullif(btrim(p_trade_name), ''),
     nullif(btrim(p_document_type_code), ''),
     nullif(btrim(p_dv), ''),
@@ -150,8 +133,6 @@ begin
     p_organization_type_id,
     p_tribute_id,
     coalesce(p_fiscal_responsibilities, '[]'::jsonb),
-    nullif(btrim(p_document_id), ''),
-    nullif(btrim(p_address), ''),
     nullif(btrim(p_notes), ''),
     true,
     (v_ctx ->> 'target_employee_id')::uuid,
@@ -176,8 +157,6 @@ revoke all on function public.create_customer(
   text,
   text,
   text,
-  text,
-  text,
   uuid,
   text,
   text,
@@ -194,8 +173,6 @@ revoke all on function public.create_customer(
 
 grant execute on function public.create_customer(
   uuid,
-  text,
-  text,
   text,
   text,
   text,
