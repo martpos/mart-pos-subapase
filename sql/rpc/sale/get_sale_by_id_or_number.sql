@@ -90,7 +90,7 @@ begin
         'unit_price', si.unit_price,
         'discount_amount', si.discount_amount,
         'tax_amount', si.tax_amount,
-        'line_total', si.line_total,
+        'line_total', ((si.quantity * si.unit_price) - si.discount_amount + si.tax_amount),
         'created_at', si.created_at
       )
       order by si.created_at asc, si.id asc
