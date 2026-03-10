@@ -41,7 +41,18 @@ jobs:
         run: |
           set -euo pipefail
 
+          USE_DB_URL=false
           if [ -n "${SUPABASE_DB_URL:-}" ]; then
+            # PgBouncer/transaction-pool URLs can break migration deploy with:
+            # "prepared statement ... already exists".
+            if [[ "$SUPABASE_DB_URL" == *"pooler."* ]] || [[ "$SUPABASE_DB_URL" == *":6543"* ]]; then
+              echo "SUPABASE_DB_URL appears to be a pooler URL; falling back to linked project connection."
+            else
+              USE_DB_URL=true
+            fi
+          fi
+
+          if [ "$USE_DB_URL" = true ]; then
             echo "Using direct DB URL for migration deploy."
             CMD=(supabase db push --db-url "$SUPABASE_DB_URL")
           else
