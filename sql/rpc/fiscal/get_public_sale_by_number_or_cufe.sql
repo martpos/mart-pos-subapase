@@ -40,6 +40,7 @@ begin
     s.currency_code,
     coalesce(c.full_name, 'Cliente') as customer_name,
     ei.id as electronic_invoice_id,
+    ei.environment,
     ei.reference_code,
     ei.invoice_number,
     ei.cufe,
@@ -130,6 +131,7 @@ begin
     ),
     'invoice', jsonb_build_object(
       'electronic_invoice_id', v_row.electronic_invoice_id,
+      'environment', v_row.environment,
       'reference_code', v_row.reference_code,
       'invoice_number', v_row.invoice_number,
       'cufe', v_row.cufe,
