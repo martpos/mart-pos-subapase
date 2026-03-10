@@ -41,6 +41,7 @@ create or replace function public.get_electronic_invoices(
   issue_date date,
   validated_at timestamptz,
   customer_name text,
+  customer_email text,
   customer_document text,
   total_amount numeric,
   sale_subtotal numeric,
@@ -117,6 +118,10 @@ begin
         nullif(ei.customer_snapshot ->> 'trade_name', ''),
         'Cliente'
       ) as customer_name,
+      coalesce(
+        nullif(ei.customer_snapshot ->> 'billing_email', ''),
+        nullif(ei.customer_snapshot ->> 'email', '')
+      ) as customer_email,
       coalesce(
         nullif(ei.customer_snapshot ->> 'document_number', ''),
         nullif(ei.customer_snapshot ->> 'identification', ''),
@@ -196,6 +201,7 @@ begin
     f.issue_date,
     f.validated_at,
     f.customer_name,
+    f.customer_email,
     f.customer_document,
     f.total_amount,
     f.sale_subtotal,
