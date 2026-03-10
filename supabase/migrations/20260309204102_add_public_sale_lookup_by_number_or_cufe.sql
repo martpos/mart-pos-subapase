@@ -1,0 +1,161 @@
+-- Migration: add_public_sale_lookup_by_number_or_cufe
+-- Created at: 20260309204102
+
+begin;
+
+drop function if exists public.get_public_sale_by_number_or_cufe(text);
+
+create or replace function public.get_public_sale_by_number_or_cufe(
+  p_query text
+) returns json
+language plpgsql
+security definer
+set search_path = 'public', 'extensions', 'pg_temp'
+as $$
+declare
+  v_query text;
+  v_row record;
+  v_sale_items jsonb;
+  v_invoice_items jsonb;
+  v_has_electronic_invoice boolean := false;
+  v_has_dian_data boolean := false;
+begin
+  v_query := nullif(btrim(p_query), '');
+
+  if v_query is null then
+    raise exception 'BAD_REQUEST';
+  end if;
+
+  set local row_security = off;
+
+  select
+    s.id as sale_id,
+    s.invoice_id as sale_number,
+    s.store_id,
+    s.sale_date,
+    s.created_at as sale_created_at,
+    s.status as sale_status,
+    s.payment_method,
+    s.subtotal,
+    s.discount_total,
+    s.tax_total,
+    s.grand_total,
+    s.currency_code,
+    coalesce(c.full_name, 'Cliente') as customer_name,
+    ei.id as electronic_invoice_id,
+    ei.reference_code,
+    ei.invoice_number,
+    ei.cufe,
+    ei.dian_status,
+    ei.validated_at,
+    ei.pdf_url,
+    ei.xml_url,
+    coalesce(ei.company_snapshot ->> 'legal_name', ei.company_snapshot ->> 'commercial_name') as company_name
+  into v_row
+  from public.sales s
+  left join public.customers c on c.id = s.customer_id
+  left join public.electronic_invoices ei on ei.sale_id = s.id
+  where s.invoice_id::text = v_query
+     or lower(coalesce(ei.cufe, '')) = lower(v_query)
+  order by
+    case when lower(coalesce(ei.cufe, '')) = lower(v_query) then 0 else 1 end,
+    s.created_at desc
+  limit 1;
+
+  if not found then
+    return json_build_object('found', false);
+  end if;
+
+  v_has_electronic_invoice := v_row.electronic_invoice_id is not null;
+  v_has_dian_data := (
+    nullif(v_row.cufe, '') is not null
+    or nullif(v_row.dian_status, '') is not null
+    or v_row.validated_at is not null
+  );
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'description', eii.description,
+        'code_reference', eii.code_reference,
+        'quantity', eii.quantity,
+        'price', eii.price,
+        'tax_amount', eii.tax_amount,
+        'total_amount', eii.total_amount
+      )
+      order by eii.line_index asc
+    ),
+    '[]'::jsonb
+  )
+  into v_invoice_items
+  from public.electronic_invoice_items eii
+  where eii.electronic_invoice_id = v_row.electronic_invoice_id;
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'description', si.name,
+        'code_reference', si.product_id::text,
+        'quantity', si.quantity,
+        'price', si.unit_price,
+        'tax_amount', si.tax_amount,
+        'total_amount', ((si.quantity * si.unit_price) - si.discount_amount + si.tax_amount)
+      )
+      order by si.created_at asc, si.id asc
+    ),
+    '[]'::jsonb
+  )
+  into v_sale_items
+  from public.sale_items si
+  where si.sale_id = v_row.sale_id;
+
+  return json_build_object(
+    'found', true,
+    'query', v_query,
+    'has_electronic_invoice', v_has_electronic_invoice,
+    'has_dian_data', v_has_dian_data,
+    'sale', jsonb_build_object(
+      'sale_id', v_row.sale_id,
+      'sale_number', v_row.sale_number,
+      'store_id', v_row.store_id,
+      'sale_date', v_row.sale_date,
+      'created_at', v_row.sale_created_at,
+      'status', v_row.sale_status,
+      'payment_method', v_row.payment_method,
+      'subtotal', v_row.subtotal,
+      'discount_total', v_row.discount_total,
+      'tax_total', v_row.tax_total,
+      'grand_total', v_row.grand_total,
+      'currency_code', v_row.currency_code,
+      'customer_name', v_row.customer_name,
+      'company_name', v_row.company_name
+    ),
+    'invoice', jsonb_build_object(
+      'electronic_invoice_id', v_row.electronic_invoice_id,
+      'reference_code', v_row.reference_code,
+      'invoice_number', v_row.invoice_number,
+      'cufe', v_row.cufe,
+      'dian_status', v_row.dian_status,
+      'validated_at', v_row.validated_at,
+      'pdf_url', v_row.pdf_url,
+      'xml_url', v_row.xml_url
+    ),
+    'actions', jsonb_build_object(
+      'can_download_pdf', nullif(v_row.pdf_url, '') is not null,
+      'can_copy_cufe', nullif(v_row.cufe, '') is not null,
+      'can_view_dian', v_has_dian_data
+    ),
+    'sale_items', v_sale_items,
+    'invoice_items', v_invoice_items,
+    'items', case
+      when v_has_electronic_invoice and jsonb_array_length(v_invoice_items) > 0 then v_invoice_items
+      else v_sale_items
+    end
+  );
+end;
+$$;
+
+revoke all on function public.get_public_sale_by_number_or_cufe(text) from public;
+grant execute on function public.get_public_sale_by_number_or_cufe(text) to anon, authenticated, service_role;
+
+commit;
