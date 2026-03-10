@@ -147,3 +147,23 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: RPC returns `found` flag, `has_electronic_invoice` boolean, sale header, `sale_items`, and linked electronic invoice metadata (`cufe`, `reference_code`, etc.) when present.
+
+- Date: 2026-03-09
+- Scope: migration / rpc / fiscal-public
+- Summary: add `get_public_sale_by_number_or_cufe` for public `/sale/:query` lookup by sale number or CUFE.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: RPC is executable by `anon` and returns only public sale/invoice data, `has_electronic_invoice`, `has_dian_data`, `items`, and UI action flags (`can_download_pdf`, `can_copy_cufe`, `can_view_dian`).
+
+- Date: 2026-03-09
+- Scope: migration / rpc / sales-history
+- Summary: extend `get_sales_history` with fiscal summary fields per sale row.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: each row now includes `has_electronic_invoice`, `electronic_invoice_status`, and `cufe` to link operational history with fiscal status in UI tables.

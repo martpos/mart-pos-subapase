@@ -35,7 +35,7 @@ Store canonical RPC function definitions exposed to clients.
 - `sale/create_sale.sql`: defines `public.create_sale` overloads (requiring `p_employee_id`, optional `p_customer_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
 - `sale/get_sale_by_id_or_number.sql`: defines `public.get_sale_by_id_or_number(p_store_id, p_sale_id, p_sale_number, p_actor_employee_id)` to fetch a single sale detail by UUID or sale number (`invoice_id`), returning sale header, sale items, `has_electronic_invoice` boolean, and fiscal keys (`cufe`, `reference_code`, etc.) when present.
 - `sale/get_sales_by_register.sql`: defines `public.get_sales_by_register(p_cash_register_id, p_cash_session_id, p_invoice_id, p_limit, p_offset, p_actor_employee_id)` protected by actor-context helper (owner/admin only).
-- `sale/get_sales_history.sql`: defines `public.get_sales_history(..., p_employee_id, p_actor_employee_id, p_limit, p_offset, p_sale_id)` ensuring `employee_name` resolves from `sales.employee_id` (sale actor), returning `sale_number` plus extended sale context (customer, session, payment, totals, flags), with actor-context owner/admin checks.
+- `sale/get_sales_history.sql`: defines `public.get_sales_history(..., p_employee_id, p_actor_employee_id, p_limit, p_offset, p_sale_id)` ensuring `employee_name` resolves from `sales.employee_id` (sale actor), returning `sale_number` plus extended sale context (customer, session, payment, totals, flags) and fiscal summary fields (`has_electronic_invoice`, `electronic_invoice_status`, `cufe`), with actor-context owner/admin checks.
 - `sale/get_sales_trend.sql`: defines `public.get_sales_trend(p_store_id, p_range, p_employee_id)` protected by actor-context helper (owner/admin only).
 - `sale/get_monthly_sales_comparison.sql`: defines `public.get_monthly_sales_comparison(p_store_id, p_employee_id)` protected by actor-context helper (owner/admin only).
 - `store/get_user_stores.sql`: defines `public.get_user_stores` with authenticated authorization for owner or any active employee role, plus employee-state checks.
@@ -51,6 +51,7 @@ Store canonical RPC function definitions exposed to clients.
 - `fiscal/fiscal_mark_credit_note_validated.sql`: defines `public.fiscal_mark_credit_note_validated(...)` to persist successful credit-note validation response.
 - `fiscal/fiscal_mark_credit_note_failed.sql`: defines `public.fiscal_mark_credit_note_failed(...)` to persist credit-note submission failure.
 - `fiscal/get_store_fiscal_profile.sql`: defines `public.get_store_fiscal_profile(p_store_id)` to fetch store fiscal profile and actor context (owner/admin).
+- `fiscal/get_public_sale_by_number_or_cufe.sql`: defines `public.get_public_sale_by_number_or_cufe(p_query)` for public invoice lookup by sale number or CUFE, returning public sale data, items, DIAN readiness flags, and public action booleans.
 - `fiscal/create_store_fiscal_profile.sql`: defines `public.create_store_fiscal_profile(...)` to create store fiscal profile (owner/admin only).
 - `fiscal/set_store_fiscal_profile_data.sql`: defines `public.set_store_fiscal_profile_data(...)` to update store fiscal profile (owner/admin only).
 - `fiscal/upsert_fe_municipalities.sql`: defines `public.upsert_fe_municipalities(p_rows)` to bulk upsert municipalities catalog from Factus payloads.

@@ -46,6 +46,9 @@ create or replace function public.get_sales_history(
   tax numeric,
   total numeric,
   status public.sale_status,
+  has_electronic_invoice boolean,
+  electronic_invoice_status public.fiscal_doc_status,
+  cufe text,
   is_refund boolean,
   is_offline boolean,
   notes text,
@@ -90,6 +93,9 @@ begin
     s.tax_total as tax,
     s.grand_total as total,
     s.status,
+    (ei.id is not null) as has_electronic_invoice,
+    ei.status as electronic_invoice_status,
+    ei.cufe,
     s.is_refund,
     s.is_offline,
     s.notes,
@@ -101,6 +107,8 @@ begin
     on cr.id = s.cash_register_id
   left join public.customers c
     on c.id = s.customer_id
+  left join public.electronic_invoices ei
+    on ei.sale_id = s.id
   where s.store_id = p_store_id
     and (p_start_date is null or s.created_at >= p_start_date)
     and (p_end_date is null or s.created_at <= p_end_date)
