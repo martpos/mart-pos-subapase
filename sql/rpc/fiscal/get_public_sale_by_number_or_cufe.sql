@@ -92,7 +92,7 @@ begin
     jsonb_agg(
       jsonb_build_object(
         'description', si.name,
-        'code_reference', si.product_id::text,
+        'code_reference', coalesce(nullif(p.sku, ''), si.product_id::text),
         'quantity', si.quantity,
         'price', si.unit_price,
         'tax_amount', si.tax_amount,
@@ -104,6 +104,7 @@ begin
   )
   into v_sale_items
   from public.sale_items si
+  left join public.products p on p.id = si.product_id
   where si.sale_id = v_row.sale_id;
 
   return json_build_object(
