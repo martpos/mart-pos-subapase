@@ -10,7 +10,8 @@ drop function if exists public.get_sales_history(
   uuid,
   int,
   int,
-  uuid
+  uuid,
+  text
 );
 
 create or replace function public.get_sales_history(
@@ -22,7 +23,8 @@ create or replace function public.get_sales_history(
   p_actor_employee_id uuid default null,
   p_limit int default 20,
   p_offset int default 0,
-  p_sale_id uuid default null
+  p_sale_id uuid default null,
+  p_search text default null
 ) returns table (
   id uuid,
   sale_id uuid,
@@ -62,6 +64,7 @@ set search_path = 'public', 'app', 'extensions', 'pg_temp'
 as $$
 declare
   v_ctx jsonb;
+  v_search text;
 begin
   set local row_security = off;
 
@@ -70,6 +73,8 @@ begin
   if coalesce(v_ctx ->> 'target_employee_role', '') not in ('owner', 'admin') then
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
   end if;
+
+  v_search := nullif(btrim(p_search), '');
 
   return query
   select
@@ -122,6 +127,17 @@ begin
     and (p_start_date is null or s.created_at >= p_start_date)
     and (p_end_date is null or s.created_at <= p_end_date)
     and (p_sale_id is null or s.id = p_sale_id)
+    and (
+      v_search is null
+      or s.id::text ilike '%' || v_search || '%'
+      or coalesce(s.invoice_id::text, '') ilike '%' || v_search || '%'
+      or coalesce(ei.invoice_number, '') ilike '%' || v_search || '%'
+      or coalesce(ei.reference_code, '') ilike '%' || v_search || '%'
+      or coalesce(ei.cufe, '') ilike '%' || v_search || '%'
+      or coalesce(c.full_name, '') ilike '%' || v_search || '%'
+      or coalesce(c.email, '') ilike '%' || v_search || '%'
+      or coalesce(e.full_name, '') ilike '%' || v_search || '%'
+    )
     and (p_sale_id is not null or (
       (p_status is null or s.status = p_status)
       and (p_employee_id is null or s.employee_id = p_employee_id)
@@ -141,7 +157,8 @@ revoke all on function public.get_sales_history(
   uuid,
   int,
   int,
-  uuid
+  uuid,
+  text
 ) from public;
 
 grant execute on function public.get_sales_history(
@@ -153,5 +170,6 @@ grant execute on function public.get_sales_history(
   uuid,
   int,
   int,
-  uuid
+  uuid,
+  text
 ) to authenticated, service_role;

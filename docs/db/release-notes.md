@@ -167,3 +167,13 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: each row now includes `has_electronic_invoice`, `electronic_invoice_status`, and `cufe` to link operational history with fiscal status in UI tables.
+
+- Date: 2026-03-09
+- Scope: migration / rpc / sales-history
+- Summary: add free-text search support to `get_sales_history`.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: new `p_search` allows searching by sale id, sale number, electronic invoice number/reference/CUFE, customer name/email, and cashier name.
