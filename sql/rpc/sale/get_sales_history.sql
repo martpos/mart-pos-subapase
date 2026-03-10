@@ -43,6 +43,7 @@ create or replace function public.get_sales_history(
   change_amount numeric,
   currency_code text,
   subtotal numeric,
+  total_items_quantity numeric,
   discount numeric,
   tax numeric,
   total numeric,
@@ -91,6 +92,7 @@ begin
     s.change_amount,
     s.currency_code,
     s.subtotal,
+    coalesce(items.total_items_quantity, 0::numeric) as total_items_quantity,
     s.discount_total as discount,
     s.tax_total as tax,
     s.grand_total as total,
@@ -111,6 +113,11 @@ begin
     on c.id = s.customer_id
   left join public.electronic_invoices ei
     on ei.sale_id = s.id
+  left join lateral (
+    select coalesce(sum(si.quantity), 0::numeric) as total_items_quantity
+    from public.sale_items si
+    where si.sale_id = s.id
+  ) items on true
   where s.store_id = p_store_id
     and (p_start_date is null or s.created_at >= p_start_date)
     and (p_end_date is null or s.created_at <= p_end_date)
