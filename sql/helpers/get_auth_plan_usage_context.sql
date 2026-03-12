@@ -20,6 +20,7 @@ declare
   u_registers int := 0;
   u_categories int := 0;
   u_products int := 0;
+  u_customers int := 0;
   u_sales_current_month int := 0;
 
   v_limits jsonb := '{}'::jsonb;
@@ -29,6 +30,7 @@ declare
   v_max_registers int;
   v_max_categories int;
   v_max_products int;
+  v_max_customers int;
   v_max_sales_per_month int;
 begin
   if v_uid is null then
@@ -124,6 +126,7 @@ begin
   v_max_registers := nullif(v_limits ->> 'registers', '')::int;
   v_max_categories := nullif(v_limits ->> 'categories', '')::int;
   v_max_products := nullif(v_limits ->> 'products', '')::int;
+  v_max_customers := nullif(v_limits ->> 'customers', '')::int;
   v_max_sales_per_month := nullif(v_limits ->> 'sales_per_month', '')::int;
 
   select count(*)
@@ -160,6 +163,13 @@ begin
   where s.business_id = v_store.business_id;
 
   select count(*)
+    into u_customers
+  from public.customers c
+  join public.stores s on s.id = c.store_id
+  where s.business_id = v_store.business_id
+    and c.is_active = true;
+
+  select count(*)
     into u_sales_current_month
   from public.sales sa
   where sa.business_id = v_store.business_id
@@ -179,6 +189,7 @@ begin
       'registers', v_max_registers,
       'categories', v_max_categories,
       'products', v_max_products,
+      'customers', v_max_customers,
       'sales_per_month', v_max_sales_per_month,
       -- Compatibility aliases for existing limit readers.
       'max_stores', v_max_stores,
@@ -186,6 +197,7 @@ begin
       'max_cash_registers', v_max_registers,
       'max_categories', v_max_categories,
       'max_products', v_max_products,
+      'max_customers', v_max_customers,
       'max_sales_per_month', v_max_sales_per_month
     ),
     'usage', jsonb_build_object(
@@ -194,6 +206,7 @@ begin
       'cash_registers', u_registers,
       'categories', u_categories,
       'products', u_products,
+      'customers', u_customers,
       'sales_current_month', u_sales_current_month
     ),
     'remaining', jsonb_build_object(
@@ -202,6 +215,7 @@ begin
       'registers', case when v_max_registers is null then null else v_max_registers - u_registers end,
       'categories', case when v_max_categories is null then null else v_max_categories - u_categories end,
       'products', case when v_max_products is null then null else v_max_products - u_products end,
+      'customers', case when v_max_customers is null then null else v_max_customers - u_customers end,
       'sales_per_month', case when v_max_sales_per_month is null then null else v_max_sales_per_month - u_sales_current_month end
     )
   );
