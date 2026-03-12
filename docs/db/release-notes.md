@@ -177,3 +177,13 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: new `p_search` allows searching by sale id, sale number, electronic invoice number/reference/CUFE, customer name/email, and cashier name.
+
+- Date: 2026-03-11
+- Scope: migration / rpc / billing
+- Summary: add canonical `get_plan_usage` and include customer usage in plan counters.
+- Semantic Catalog Version: v2
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: `usage` now includes `customers`, and `overages` evaluates customer limit using `entitlements.limits.customers`.
