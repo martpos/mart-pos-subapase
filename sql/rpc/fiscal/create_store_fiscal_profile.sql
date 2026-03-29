@@ -41,7 +41,7 @@ create or replace function public.create_store_fiscal_profile(
   p_sandbox_enabled boolean default true,
   p_production_enabled boolean default false,
   p_settings jsonb default '{}'::jsonb,
-  p_provider public.fiscal_provider default 'factus'
+  p_provider public.fiscal_provider default null
 ) returns public.store_fiscal_profiles
 language plpgsql
 security definer

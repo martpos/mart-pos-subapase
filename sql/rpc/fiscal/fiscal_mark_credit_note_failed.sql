@@ -1,4 +1,4 @@
--- Canonical RPC: mark credit note as failed in Factus flow.
+-- Canonical RPC: mark credit note as failed in provider flow.
 
 drop function if exists public.fiscal_mark_credit_note_failed(uuid, text, text, jsonb);
 

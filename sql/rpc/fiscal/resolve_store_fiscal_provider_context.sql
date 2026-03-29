@@ -4,8 +4,8 @@ drop function if exists public.resolve_store_fiscal_provider_context(uuid, publi
 
 create or replace function public.resolve_store_fiscal_provider_context(
   p_store_id uuid,
-  p_environment public.fiscal_env default 'sandbox',
-  p_provider public.fiscal_provider default 'factus'
+  p_environment public.fiscal_env,
+  p_provider public.fiscal_provider
 ) returns json
 language plpgsql
 security definer

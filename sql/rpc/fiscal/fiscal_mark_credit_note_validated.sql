@@ -1,11 +1,11 @@
--- Canonical RPC: mark credit note as validated by Factus.
+-- Canonical RPC: mark credit note as validated by the provider.
 
 drop function if exists public.fiscal_mark_credit_note_validated(uuid, jsonb, bigint, text, text, text, text);
 
 create or replace function public.fiscal_mark_credit_note_validated(
   p_credit_note_id uuid,
   p_response_payload jsonb,
-  p_factus_credit_note_id bigint,
+  p_provider_credit_note_id bigint,
   p_credit_note_number text,
   p_cude text,
   p_pdf_url text default null,
@@ -36,8 +36,7 @@ begin
   set
     status = 'validated',
     response_payload = p_response_payload,
-    provider_credit_note_id = p_factus_credit_note_id,
-    factus_credit_note_id = p_factus_credit_note_id,
+    provider_credit_note_id = p_provider_credit_note_id,
     credit_note_number = p_credit_note_number,
     cude = p_cude,
     pdf_url = coalesce(p_pdf_url, pdf_url),
@@ -62,7 +61,7 @@ begin
     p_response_payload,
     null,
     null,
-    jsonb_build_object('provider_credit_note_id', p_factus_credit_note_id)
+    jsonb_build_object('provider_credit_note_id', p_provider_credit_note_id)
   );
 end;
 $$;

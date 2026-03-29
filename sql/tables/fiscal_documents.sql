@@ -1,9 +1,9 @@
--- Canonical table definitions: Colombia fiscal module for Factus integration.
+-- Canonical table definitions: Colombia fiscal module with provider-neutral storage.
 
 create table if not exists public.store_fiscal_profiles (
   id uuid primary key default extensions.uuid_generate_v4(),
   store_id uuid not null,
-  provider public.fiscal_provider not null default 'factus',
+  provider public.fiscal_provider not null,
   country_code text not null default 'CO',
   environment public.fiscal_env not null default 'sandbox',
   legal_name text not null,
@@ -39,10 +39,9 @@ create index if not exists idx_store_fiscal_profiles_store_provider_environment
 create table if not exists public.store_numbering_ranges (
   id uuid primary key default extensions.uuid_generate_v4(),
   store_id uuid not null,
-  provider public.fiscal_provider not null default 'factus',
+  provider public.fiscal_provider not null,
   environment public.fiscal_env not null,
   provider_numbering_range_id bigint,
-  factus_numbering_range_id bigint not null,
   document_type_code text not null,
   prefix text,
   from_number bigint,
@@ -59,7 +58,7 @@ create table if not exists public.store_numbering_ranges (
   constraint store_numbering_ranges_store_id_fkey
     foreign key (store_id) references public.stores(id) on delete cascade,
   constraint store_numbering_ranges_store_provider_env_range_key
-    unique (store_id, provider, environment, factus_numbering_range_id)
+    unique (store_id, provider, environment, provider_numbering_range_id)
 );
 
 create index if not exists idx_store_numbering_ranges_store_doc
@@ -73,12 +72,11 @@ create table if not exists public.electronic_invoices (
   store_id uuid not null,
   sale_id uuid not null unique,
   sale_number bigint,
-  provider public.fiscal_provider not null default 'factus',
+  provider public.fiscal_provider not null,
   environment public.fiscal_env not null,
   provider_document_id bigint,
   provider_numbering_range_id bigint,
   status public.fiscal_doc_status not null default 'draft',
-  factus_bill_id bigint,
   numbering_range_id bigint,
   document_code text not null default '01',
   operation_type text not null default '10',
@@ -116,9 +114,6 @@ create table if not exists public.electronic_invoices (
 
 create index if not exists idx_electronic_invoices_store_status
   on public.electronic_invoices(store_id, status, created_at desc);
-
-create index if not exists idx_electronic_invoices_factus_bill_id
-  on public.electronic_invoices(factus_bill_id);
 
 create index if not exists idx_electronic_invoices_provider_document_id
   on public.electronic_invoices(provider_document_id);
@@ -187,13 +182,12 @@ create table if not exists public.electronic_credit_notes (
   id uuid primary key default extensions.uuid_generate_v4(),
   store_id uuid not null,
   electronic_invoice_id uuid not null,
-  provider public.fiscal_provider not null default 'factus',
+  provider public.fiscal_provider not null,
   environment public.fiscal_env not null,
   provider_credit_note_id bigint,
   provider_numbering_range_id bigint,
   provider_parent_document_id bigint,
   status public.fiscal_doc_status not null default 'draft',
-  factus_credit_note_id bigint,
   numbering_range_id bigint,
   correction_concept_code text not null,
   customization_id text not null default '20',
@@ -265,29 +259,10 @@ create table if not exists public.electronic_credit_note_items (
 create index if not exists idx_electronic_credit_note_items_note_id
   on public.electronic_credit_note_items(electronic_credit_note_id);
 
-create table if not exists public.factus_api_tokens (
-  id uuid primary key default extensions.uuid_generate_v4(),
-  store_id uuid not null,
-  provider public.fiscal_provider not null default 'factus',
-  environment public.fiscal_env not null,
-  access_token text,
-  refresh_token text,
-  expires_at timestamptz,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint factus_api_tokens_store_id_fkey
-    foreign key (store_id) references public.stores(id) on delete cascade,
-  constraint factus_api_tokens_store_provider_environment_key
-    unique (store_id, provider, environment)
-);
-
-create index if not exists idx_factus_api_tokens_store_provider_environment
-  on public.factus_api_tokens(store_id, provider, environment);
-
 create table if not exists public.fiscal_provider_tokens (
   id uuid primary key default extensions.uuid_generate_v4(),
   store_id uuid not null,
-  provider public.fiscal_provider not null default 'factus',
+  provider public.fiscal_provider not null,
   environment public.fiscal_env not null,
   access_token text,
   refresh_token text,
@@ -306,36 +281,10 @@ create table if not exists public.fiscal_provider_tokens (
 create index if not exists idx_fiscal_provider_tokens_store_provider_environment
   on public.fiscal_provider_tokens(store_id, provider, environment);
 
-create table if not exists public.store_fiscal_credentials (
-  id uuid primary key default extensions.uuid_generate_v4(),
-  store_id uuid not null,
-  provider public.fiscal_provider not null default 'factus',
-  environment public.fiscal_env not null,
-  credential_data jsonb not null default '{}'::jsonb,
-  settings jsonb not null default '{}'::jsonb,
-  is_active boolean not null default true,
-  last_validated_at timestamptz,
-  last_error_code text,
-  last_error_message text,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint store_fiscal_credentials_store_id_fkey
-    foreign key (store_id) references public.stores(id) on delete cascade,
-  constraint store_fiscal_credentials_store_provider_environment_key
-    unique (store_id, provider, environment),
-  constraint store_fiscal_credentials_credential_data_object_check
-    check (jsonb_typeof(credential_data) = 'object'),
-  constraint store_fiscal_credentials_settings_object_check
-    check (jsonb_typeof(settings) = 'object')
-);
-
-create index if not exists idx_store_fiscal_credentials_store_provider_environment
-  on public.store_fiscal_credentials(store_id, provider, environment);
-
 create table if not exists public.store_fiscal_provider_accounts (
   id uuid primary key default extensions.uuid_generate_v4(),
   store_id uuid not null,
-  provider public.fiscal_provider not null default 'factus',
+  provider public.fiscal_provider not null,
   environment public.fiscal_env not null,
   credential_data jsonb not null default '{}'::jsonb,
   technical_metadata jsonb not null default '{}'::jsonb,

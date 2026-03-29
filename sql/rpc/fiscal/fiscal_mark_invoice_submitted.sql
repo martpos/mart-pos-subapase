@@ -1,4 +1,4 @@
--- Canonical RPC: mark invoice as submitted to Factus.
+-- Canonical RPC: mark invoice as submitted to the provider.
 
 drop function if exists public.fiscal_mark_invoice_submitted(uuid, jsonb);
 
@@ -50,11 +50,11 @@ begin
   )
   values (
     p_invoice_id,
-    'submitted_to_factus',
+    'submitted_to_provider',
     v_prev,
     'submitted',
     p_request_payload,
-    'Invoice submitted to Factus'
+    'Invoice submitted to provider'
   );
 
   perform public.log_fiscal_provider_event(

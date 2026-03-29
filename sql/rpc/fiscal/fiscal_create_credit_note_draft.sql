@@ -1,12 +1,13 @@
 -- Canonical RPC: create credit-note draft from a validated invoice.
 
-drop function if exists public.fiscal_create_credit_note_draft(uuid, uuid, text, public.fiscal_env);
+drop function if exists public.fiscal_create_credit_note_draft(uuid, uuid, text, public.fiscal_env, public.fiscal_provider);
 
 create or replace function public.fiscal_create_credit_note_draft(
   p_store_id uuid,
   p_electronic_invoice_id uuid,
   p_correction_concept_code text,
-  p_environment public.fiscal_env default 'sandbox'
+  p_environment public.fiscal_env,
+  p_provider public.fiscal_provider
 ) returns uuid
 language plpgsql
 security definer
@@ -22,7 +23,9 @@ declare
 begin
   if p_store_id is null
      or p_electronic_invoice_id is null
-     or p_correction_concept_code is null then
+     or p_correction_concept_code is null
+     or p_environment is null
+     or p_provider is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -33,6 +36,8 @@ begin
   from public.electronic_invoices
   where id = p_electronic_invoice_id
     and store_id = p_store_id
+    and provider = p_provider
+    and environment = p_environment
   limit 1;
 
   if not found then
@@ -46,7 +51,8 @@ begin
   v_range := public.fiscal_get_active_numbering_range(
     p_store_id,
     p_environment,
-    '22'
+    '22',
+    p_provider
   );
 
   v_reference_code := 'NC-' || p_electronic_invoice_id::text || '-' || extract(epoch from now())::bigint::text;
@@ -72,14 +78,14 @@ begin
   values (
     p_store_id,
     p_electronic_invoice_id,
-    'factus',
+    p_provider,
     p_environment,
     'draft',
-    v_range.factus_numbering_range_id,
-    v_range.factus_numbering_range_id,
+    v_range.provider_numbering_range_id,
+    v_range.provider_numbering_range_id,
     p_correction_concept_code,
     '20',
-    coalesce(v_invoice.provider_document_id, v_invoice.factus_bill_id),
+    v_invoice.provider_document_id,
     v_reference_code,
     coalesce(v_invoice.payment_method_code, '10'),
     current_date,
@@ -91,7 +97,7 @@ begin
 
   update public.electronic_credit_notes
   set
-    provider_parent_document_id = coalesce(v_invoice.provider_document_id, v_invoice.factus_bill_id)
+    provider_parent_document_id = v_invoice.provider_document_id
   where id = v_note_id;
 
   for r_item in
@@ -164,5 +170,5 @@ begin
 end;
 $$;
 
-revoke all on function public.fiscal_create_credit_note_draft(uuid, uuid, text, public.fiscal_env) from public;
-grant execute on function public.fiscal_create_credit_note_draft(uuid, uuid, text, public.fiscal_env) to service_role;
+revoke all on function public.fiscal_create_credit_note_draft(uuid, uuid, text, public.fiscal_env, public.fiscal_provider) from public;
+grant execute on function public.fiscal_create_credit_note_draft(uuid, uuid, text, public.fiscal_env, public.fiscal_provider) to service_role;

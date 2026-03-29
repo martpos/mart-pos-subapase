@@ -1,4 +1,4 @@
--- Canonical RPC: mark invoice as failed in Factus flow.
+-- Canonical RPC: mark invoice as failed in provider flow.
 
 drop function if exists public.fiscal_mark_invoice_failed(uuid, text, text, jsonb);
 
@@ -52,7 +52,7 @@ begin
   )
   values (
     p_invoice_id,
-    'factus_error',
+    'provider_error',
     v_prev,
     'failed',
     p_response_payload,

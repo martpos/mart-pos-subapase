@@ -1,4 +1,4 @@
--- Canonical RPC: mark credit note as submitted to Factus.
+-- Canonical RPC: mark credit note as submitted to the provider.
 
 drop function if exists public.fiscal_mark_credit_note_submitted(uuid, jsonb);
 

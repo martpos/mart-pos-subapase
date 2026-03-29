@@ -1,4 +1,4 @@
--- Canonical RPC: bulk upsert store numbering ranges from Factus.
+-- Canonical RPC: bulk upsert store numbering ranges from a provider sync payload.
 
 drop function if exists public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb, public.fiscal_provider);
 
@@ -6,7 +6,7 @@ create or replace function public.upsert_store_numbering_ranges(
   p_store_id uuid,
   p_environment public.fiscal_env,
   p_ranges jsonb,
-  p_provider public.fiscal_provider default 'factus'
+  p_provider public.fiscal_provider
 ) returns json
 language plpgsql
 security definer
@@ -15,7 +15,7 @@ as $$
 declare
   v_ctx jsonb;
   v_row jsonb;
-  v_factus_id bigint;
+  v_provider_range_id bigint;
   v_doc_type text;
   v_inserted integer := 0;
   v_updated integer := 0;
@@ -37,11 +37,10 @@ begin
     select value
     from jsonb_array_elements(p_ranges)
   loop
-    v_factus_id := coalesce(
+    v_provider_range_id := coalesce(
       nullif(btrim(v_row ->> 'id'), '')::bigint,
       nullif(btrim(v_row ->> 'numbering_range_id'), '')::bigint,
-      nullif(btrim(v_row ->> 'provider_numbering_range_id'), '')::bigint,
-      nullif(btrim(v_row ->> 'factus_numbering_range_id'), '')::bigint
+      nullif(btrim(v_row ->> 'provider_numbering_range_id'), '')::bigint
     );
 
     v_doc_type := coalesce(
@@ -50,7 +49,7 @@ begin
       nullif(btrim(v_row ->> 'document_type'), '')
     );
 
-    if v_factus_id is null or v_doc_type is null then
+    if v_provider_range_id is null or v_doc_type is null then
       raise exception 'BAD_REQUEST';
     end if;
 
@@ -60,7 +59,7 @@ begin
       where snr.store_id = p_store_id
         and snr.provider = p_provider
         and snr.environment = p_environment
-        and snr.factus_numbering_range_id = v_factus_id
+        and snr.provider_numbering_range_id = v_provider_range_id
     )
     into v_exists;
 
@@ -69,7 +68,6 @@ begin
       provider,
       environment,
       provider_numbering_range_id,
-      factus_numbering_range_id,
       document_type_code,
       prefix,
       from_number,
@@ -86,8 +84,7 @@ begin
       p_store_id,
       p_provider,
       p_environment,
-      v_factus_id,
-      v_factus_id,
+      v_provider_range_id,
       v_doc_type,
       nullif(btrim(v_row ->> 'prefix'), ''),
       nullif(btrim(v_row ->> 'from_number'), '')::bigint,
@@ -100,7 +97,7 @@ begin
       coalesce((v_row ->> 'is_active')::boolean, true),
       v_row
     )
-    on conflict (store_id, provider, environment, factus_numbering_range_id) do update
+    on conflict (store_id, provider, environment, provider_numbering_range_id) do update
     set
       document_type_code = excluded.document_type_code,
       provider_numbering_range_id = excluded.provider_numbering_range_id,

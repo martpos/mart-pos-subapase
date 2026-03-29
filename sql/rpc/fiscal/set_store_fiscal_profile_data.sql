@@ -24,7 +24,7 @@ drop function if exists public.set_store_fiscal_profile_data(
 
 create or replace function public.set_store_fiscal_profile_data(
   p_store_id uuid,
-  p_environment public.fiscal_env default 'sandbox',
+  p_environment public.fiscal_env,
   p_legal_name text default null,
   p_nit text default null,
   p_address text default null,
@@ -41,7 +41,7 @@ create or replace function public.set_store_fiscal_profile_data(
   p_sandbox_enabled boolean default null,
   p_production_enabled boolean default null,
   p_settings jsonb default null,
-  p_provider public.fiscal_provider default 'factus'
+  p_provider public.fiscal_provider default null
 ) returns json
 language plpgsql
 security definer
@@ -51,7 +51,7 @@ declare
   v_ctx jsonb;
   v_profile public.store_fiscal_profiles;
 begin
-  if p_store_id is null then
+  if p_store_id is null or p_environment is null or p_provider is null then
     raise exception 'BAD_REQUEST';
   end if;
 

@@ -1,11 +1,12 @@
 -- Canonical RPC: create invoice draft from an existing sale and freeze invoice lines.
 
-drop function if exists public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env);
+drop function if exists public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env, public.fiscal_provider);
 
 create or replace function public.fiscal_create_invoice_draft(
   p_store_id uuid,
   p_sale_id uuid,
-  p_environment public.fiscal_env default 'sandbox'
+  p_environment public.fiscal_env,
+  p_provider public.fiscal_provider
 ) returns uuid
 language plpgsql
 security definer
@@ -23,7 +24,7 @@ declare
   v_total_amount numeric(14,4);
   r_item record;
 begin
-  if p_store_id is null or p_sale_id is null then
+  if p_store_id is null or p_sale_id is null or p_environment is null or p_provider is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -52,7 +53,7 @@ begin
     into v_profile
   from public.store_fiscal_profiles
   where store_id = p_store_id
-    and provider = 'factus'
+    and provider = p_provider
     and environment = p_environment
     and enabled = true
   limit 1;
@@ -73,7 +74,8 @@ begin
   v_range := public.fiscal_get_active_numbering_range(
     p_store_id,
     p_environment,
-    '21'
+    '21',
+    p_provider
   );
 
   v_reference_code := 'SALE-' || p_sale_id::text;
@@ -102,11 +104,11 @@ begin
     p_store_id,
     p_sale_id,
     v_sale.invoice_id,
-    'factus',
+    p_provider,
     p_environment,
     'draft',
-    v_range.factus_numbering_range_id,
-    v_range.factus_numbering_range_id,
+    v_range.provider_numbering_range_id,
+    v_range.provider_numbering_range_id,
     '01',
     '10',
     v_reference_code,
@@ -239,7 +241,7 @@ begin
 
   perform public.log_fiscal_provider_event(
     p_store_id,
-    'factus',
+    p_provider,
     p_environment,
     'invoice',
     v_invoice_id,
@@ -255,5 +257,5 @@ begin
 end;
 $$;
 
-revoke all on function public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env) from public;
-grant execute on function public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env) to service_role;
+revoke all on function public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env, public.fiscal_provider) from public;
+grant execute on function public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env, public.fiscal_provider) to service_role;

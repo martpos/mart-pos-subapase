@@ -5,9 +5,9 @@ drop function if exists public.set_store_numbering_range_active(uuid, public.fis
 create or replace function public.set_store_numbering_range_active(
   p_store_id uuid,
   p_environment public.fiscal_env,
-  p_factus_numbering_range_id bigint,
+  p_provider_numbering_range_id bigint,
   p_document_type_code text,
-  p_provider public.fiscal_provider default 'factus'
+  p_provider public.fiscal_provider
 ) returns json
 language plpgsql
 security definer
@@ -19,7 +19,7 @@ declare
 begin
   if p_store_id is null
      or p_environment is null
-     or p_factus_numbering_range_id is null
+     or p_provider_numbering_range_id is null
      or p_document_type_code is null
      or p_provider is null
      or btrim(p_document_type_code) = '' then
@@ -40,7 +40,7 @@ begin
   where snr.store_id = p_store_id
     and snr.provider = p_provider
     and snr.environment = p_environment
-    and snr.factus_numbering_range_id = p_factus_numbering_range_id
+    and snr.provider_numbering_range_id = p_provider_numbering_range_id
     and snr.document_type_code = btrim(p_document_type_code)
   limit 1;
 
@@ -64,16 +64,16 @@ begin
   where store_id = p_store_id
     and provider = p_provider
     and environment = p_environment
-    and factus_numbering_range_id = p_factus_numbering_range_id
+    and provider_numbering_range_id = p_provider_numbering_range_id
     and document_type_code = btrim(p_document_type_code)
   returning * into v_target;
 
   return json_build_object(
     'id', v_target.id,
     'store_id', v_target.store_id,
+    'provider', v_target.provider,
     'environment', v_target.environment,
-    'provider_numbering_range_id', coalesce(v_target.provider_numbering_range_id, v_target.factus_numbering_range_id),
-    'factus_numbering_range_id', v_target.factus_numbering_range_id,
+    'provider_numbering_range_id', v_target.provider_numbering_range_id,
     'document_type_code', v_target.document_type_code,
     'is_active', v_target.is_active,
     'updated_at', v_target.updated_at

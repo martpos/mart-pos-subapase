@@ -1,11 +1,11 @@
--- Canonical RPC: mark invoice as validated by Factus.
+-- Canonical RPC: mark invoice as validated by the provider.
 
 drop function if exists public.fiscal_mark_invoice_validated(uuid, jsonb, bigint, text, text, text, text);
 
 create or replace function public.fiscal_mark_invoice_validated(
   p_invoice_id uuid,
   p_response_payload jsonb,
-  p_factus_bill_id bigint,
+  p_provider_document_id bigint,
   p_invoice_number text,
   p_cufe text,
   p_pdf_url text default null,
@@ -41,8 +41,7 @@ begin
   set
     status = 'validated',
     response_payload = p_response_payload,
-    provider_document_id = p_factus_bill_id,
-    factus_bill_id = p_factus_bill_id,
+    provider_document_id = p_provider_document_id,
     invoice_number = p_invoice_number,
     cufe = p_cufe,
     pdf_url = coalesce(p_pdf_url, pdf_url),
@@ -63,7 +62,7 @@ begin
   )
   values (
     p_invoice_id,
-    'validated_by_factus',
+    'validated_by_provider',
     v_prev,
     'validated',
     p_response_payload,
@@ -81,7 +80,7 @@ begin
     p_response_payload,
     null,
     null,
-    jsonb_build_object('provider_document_id', p_factus_bill_id)
+    jsonb_build_object('provider_document_id', p_provider_document_id)
   );
 end;
 $$;

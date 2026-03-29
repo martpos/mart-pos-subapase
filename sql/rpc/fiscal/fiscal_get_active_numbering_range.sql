@@ -6,7 +6,7 @@ create or replace function public.fiscal_get_active_numbering_range(
   p_store_id uuid,
   p_environment public.fiscal_env,
   p_document_type_code text,
-  p_provider public.fiscal_provider default 'factus'
+  p_provider public.fiscal_provider
 ) returns public.store_numbering_ranges
 language plpgsql
 security definer

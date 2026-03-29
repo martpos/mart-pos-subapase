@@ -1,21 +1,21 @@
 -- Canonical RPC: list numbering ranges by store/environment/document.
 
-drop function if exists public.get_store_numbering_ranges(uuid, public.fiscal_env, text, boolean, integer, integer, public.fiscal_provider);
+drop function if exists public.get_store_numbering_ranges(uuid, public.fiscal_env, text, boolean, public.fiscal_provider, integer, integer);
 
 create or replace function public.get_store_numbering_ranges(
   p_store_id uuid,
   p_environment public.fiscal_env default null,
   p_document_type_code text default null,
   p_is_active boolean default null,
+  p_provider public.fiscal_provider default null,
   p_limit integer default 100,
-  p_offset integer default 0,
-  p_provider public.fiscal_provider default 'factus'
+  p_offset integer default 0
 ) returns table(
   id uuid,
   store_id uuid,
+  provider public.fiscal_provider,
   environment public.fiscal_env,
   provider_numbering_range_id bigint,
-  factus_numbering_range_id bigint,
   document_type_code text,
   prefix text,
   from_number bigint,
@@ -36,7 +36,7 @@ as $$
 declare
   v_ctx jsonb;
 begin
-  if p_store_id is null or coalesce(p_limit, 0) <= 0 or coalesce(p_offset, -1) < 0 then
+  if p_store_id is null or p_provider is null or coalesce(p_limit, 0) <= 0 or coalesce(p_offset, -1) < 0 then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -52,9 +52,9 @@ begin
   select
     snr.id,
     snr.store_id,
+    snr.provider,
     snr.environment,
-    coalesce(snr.provider_numbering_range_id, snr.factus_numbering_range_id),
-    snr.factus_numbering_range_id,
+    snr.provider_numbering_range_id,
     snr.document_type_code,
     snr.prefix,
     snr.from_number,
@@ -79,5 +79,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_store_numbering_ranges(uuid, public.fiscal_env, text, boolean, integer, integer, public.fiscal_provider) from public;
-grant execute on function public.get_store_numbering_ranges(uuid, public.fiscal_env, text, boolean, integer, integer, public.fiscal_provider) to authenticated, service_role;
+revoke all on function public.get_store_numbering_ranges(uuid, public.fiscal_env, text, boolean, public.fiscal_provider, integer, integer) from public;
+grant execute on function public.get_store_numbering_ranges(uuid, public.fiscal_env, text, boolean, public.fiscal_provider, integer, integer) to authenticated, service_role;
