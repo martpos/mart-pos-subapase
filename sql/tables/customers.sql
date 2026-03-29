@@ -4,6 +4,7 @@ create table if not exists public.customers (
   id uuid primary key default extensions.uuid_generate_v4(),
   store_id uuid not null,
   business_id uuid not null,
+  country_code text not null default 'CO',
   full_name text not null,
   phone text not null,
   email text,
@@ -11,6 +12,8 @@ create table if not exists public.customers (
   trade_name text,
   billing_email text,
   billing_phone text,
+  tax_id text,
+  country_fiscal_data jsonb not null default '{}'::jsonb,
   document_type_code text,
   document_number text,
   dv text,
@@ -28,6 +31,9 @@ create table if not exists public.customers (
   updated_at timestamptz not null default now(),
   constraint customers_full_name_check check (btrim(full_name) <> ''),
   constraint customers_phone_check check (btrim(phone) <> ''),
+  constraint customers_country_fiscal_data_object_check check (
+    jsonb_typeof(country_fiscal_data) = 'object'
+  ),
   constraint customers_document_type_code_not_blank check (
     document_type_code is null or btrim(document_type_code) <> ''
   ),

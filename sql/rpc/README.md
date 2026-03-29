@@ -27,10 +27,10 @@ Store canonical RPC function definitions exposed to clients.
 - `employee/set_employee_status.sql`: defines `public.set_employee_status` with actor/plan helper validation and employee-limit checks on activation.
 - `employee/set_employee_data.sql`: defines `public.set_employee_data` with actor-context validation (`p_actor_employee_id`) for employee profile updates.
 - `employee/accept_employee_invitation.sql`: defines `public.accept_employee_invitation` for invited users to accept pending invitations.
-- `customer/create_customer.sql`: defines `public.create_customer(..., p_actor_employee_id, ...fiscal_fields)` with actor-context validation, using current customer/fiscal fields (`document_id` removed; `address` kept).
-- `customer/get_customers.sql`: defines `public.get_customers(..., p_actor_employee_id)` with actor-context validation, including fiscal readiness fields (`is_fiscal_complete`, fiscal contact/document data).
-- `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_actor_employee_id)` with actor-context validation, returning fiscal fields for e-invoicing.
-- `customer/set_customer_data.sql`: defines `public.set_customer_data(..., p_actor_employee_id)` with actor-context validation, supporting current fiscal customer attributes (`document_id` removed; `address` kept).
+- `customer/create_customer.sql`: defines `public.create_customer(..., p_actor_employee_id, ...fiscal_fields)` with actor-context validation, including `country_code`, `tax_id`, and `country_fiscal_data`.
+- `customer/get_customers.sql`: defines `public.get_customers(..., p_actor_employee_id)` with actor-context validation, including fiscal readiness plus `country_code`, `tax_id`, and `country_fiscal_data`.
+- `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_actor_employee_id)` with actor-context validation, returning country-aware fiscal fields for e-invoicing.
+- `customer/set_customer_data.sql`: defines `public.set_customer_data(..., p_actor_employee_id)` with actor-context validation, supporting country-aware fiscal customer attributes.
 - `customer/set_customer_status.sql`: defines `public.set_customer_status(p_customer_id, p_is_active, p_actor_employee_id)` with actor-context validation (owner/admin).
 - `sale/create_sale.sql`: defines `public.create_sale` overloads (requiring `p_employee_id`, optional `p_customer_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
 - `sale/get_sale_by_id_or_number.sql`: defines `public.get_sale_by_id_or_number(p_store_id, p_sale_id, p_sale_number, p_actor_employee_id)` to fetch a single sale detail by UUID or sale number (`invoice_id`), returning sale header, sale items, `has_electronic_invoice` boolean, and fiscal keys (`cufe`, `reference_code`, etc.) when present.

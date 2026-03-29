@@ -15,9 +15,11 @@ drop function if exists public.create_customer(
   text,
   text,
   text,
+  text,
   integer,
   integer,
   integer,
+  jsonb,
   jsonb
 );
 
@@ -25,6 +27,7 @@ create or replace function public.create_customer(
   p_store_id uuid,
   p_full_name text,
   p_phone text,
+  p_country_code text default 'CO',
   p_email text default null,
   p_address text default null,
   p_notes text default null,
@@ -33,13 +36,15 @@ create or replace function public.create_customer(
   p_trade_name text default null,
   p_billing_email text default null,
   p_billing_phone text default null,
+  p_tax_id text default null,
   p_document_type_code text default null,
   p_document_number text default null,
   p_dv text default null,
   p_municipality_id integer default null,
   p_organization_type_id integer default null,
   p_tribute_id integer default null,
-  p_fiscal_responsibilities jsonb default null
+  p_fiscal_responsibilities jsonb default null,
+  p_country_fiscal_data jsonb default null
 ) returns public.customers
 language plpgsql
 security definer
@@ -74,6 +79,10 @@ begin
     raise exception 'BAD_REQUEST';
   end if;
 
+  if p_country_fiscal_data is not null and jsonb_typeof(p_country_fiscal_data) <> 'object' then
+    raise exception 'BAD_REQUEST';
+  end if;
+
   set local row_security = off;
 
   select *
@@ -99,12 +108,15 @@ begin
   insert into public.customers (
     store_id,
     business_id,
+    country_code,
     full_name,
     legal_name,
     phone,
     billing_phone,
     email,
     billing_email,
+    tax_id,
+    country_fiscal_data,
     document_number,
     trade_name,
     document_type_code,
@@ -122,12 +134,21 @@ begin
   values (
     p_store_id,
     v_store.business_id,
+    upper(coalesce(nullif(btrim(p_country_code), ''), 'CO')),
     btrim(p_full_name),
     coalesce(nullif(btrim(p_legal_name), ''), btrim(p_full_name)),
     btrim(p_phone),
     coalesce(nullif(btrim(p_billing_phone), ''), btrim(p_phone)),
     nullif(btrim(coalesce(p_email, '')), ''),
     coalesce(nullif(btrim(p_billing_email), ''), nullif(btrim(coalesce(p_email, '')), '')),
+    coalesce(nullif(btrim(p_tax_id), ''), nullif(btrim(p_document_number), '')),
+    coalesce(p_country_fiscal_data, '{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object(
+      'municipality_id', p_municipality_id,
+      'organization_type_id', p_organization_type_id,
+      'tribute_id', p_tribute_id,
+      'fiscal_responsibilities', p_fiscal_responsibilities,
+      'dv', case when p_dv is null then null else nullif(btrim(p_dv), '') end
+    )),
     nullif(btrim(p_document_number), ''),
     nullif(btrim(p_trade_name), ''),
     nullif(btrim(p_document_type_code), ''),
@@ -162,6 +183,7 @@ revoke all on function public.create_customer(
   text,
   text,
   text,
+  text,
   uuid,
   text,
   text,
@@ -170,9 +192,11 @@ revoke all on function public.create_customer(
   text,
   text,
   text,
+  text,
   integer,
   integer,
   integer,
+  jsonb,
   jsonb
 ) from public;
 
@@ -183,6 +207,7 @@ grant execute on function public.create_customer(
   text,
   text,
   text,
+  text,
   uuid,
   text,
   text,
@@ -191,8 +216,10 @@ grant execute on function public.create_customer(
   text,
   text,
   text,
+  text,
   integer,
   integer,
   integer,
+  jsonb,
   jsonb
 ) to authenticated, service_role;
