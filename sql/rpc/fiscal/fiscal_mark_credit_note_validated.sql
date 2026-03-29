@@ -15,6 +15,10 @@ language plpgsql
 security definer
 set search_path = 'public', 'extensions', 'pg_temp'
 as $$
+declare
+  v_store_id uuid;
+  v_provider public.fiscal_provider;
+  v_environment public.fiscal_env;
 begin
   if p_credit_note_id is null then
     raise exception 'BAD_REQUEST';
@@ -22,10 +26,17 @@ begin
 
   set local row_security = off;
 
+  select store_id, provider, environment
+    into v_store_id, v_provider, v_environment
+  from public.electronic_credit_notes
+  where id = p_credit_note_id
+  limit 1;
+
   update public.electronic_credit_notes
   set
     status = 'validated',
     response_payload = p_response_payload,
+    provider_credit_note_id = p_factus_credit_note_id,
     factus_credit_note_id = p_factus_credit_note_id,
     credit_note_number = p_credit_note_number,
     cude = p_cude,
@@ -39,6 +50,20 @@ begin
   if not found then
     raise exception 'FISCAL_CREDIT_NOTE_NOT_FOUND';
   end if;
+
+  perform public.log_fiscal_provider_event(
+    v_store_id,
+    v_provider,
+    v_environment,
+    'credit_note',
+    p_credit_note_id,
+    'validated',
+    null,
+    p_response_payload,
+    null,
+    null,
+    jsonb_build_object('provider_credit_note_id', p_factus_credit_note_id)
+  );
 end;
 $$;
 

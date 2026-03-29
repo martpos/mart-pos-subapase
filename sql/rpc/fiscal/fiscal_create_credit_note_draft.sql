@@ -57,6 +57,7 @@ begin
     provider,
     environment,
     status,
+    provider_numbering_range_id,
     numbering_range_id,
     correction_concept_code,
     customization_id,
@@ -75,9 +76,10 @@ begin
     p_environment,
     'draft',
     v_range.factus_numbering_range_id,
+    v_range.factus_numbering_range_id,
     p_correction_concept_code,
     '20',
-    v_invoice.factus_bill_id,
+    coalesce(v_invoice.provider_document_id, v_invoice.factus_bill_id),
     v_reference_code,
     coalesce(v_invoice.payment_method_code, '10'),
     current_date,
@@ -86,6 +88,11 @@ begin
     v_invoice.totals_snapshot
   )
   returning id into v_note_id;
+
+  update public.electronic_credit_notes
+  set
+    provider_parent_document_id = coalesce(v_invoice.provider_document_id, v_invoice.factus_bill_id)
+  where id = v_note_id;
 
   for r_item in
     select *
@@ -138,6 +145,20 @@ begin
       r_item.raw_payload
     );
   end loop;
+
+  perform public.log_fiscal_provider_event(
+    p_store_id,
+    v_invoice.provider,
+    p_environment,
+    'credit_note',
+    v_note_id,
+    'draft_created',
+    null,
+    null,
+    null,
+    null,
+    jsonb_build_object('electronic_invoice_id', p_electronic_invoice_id)
+  );
 
   return v_note_id;
 end;

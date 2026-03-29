@@ -8,7 +8,10 @@ alter table public.electronic_credit_note_items enable row level security;
 alter table public.store_fiscal_profiles enable row level security;
 alter table public.store_numbering_ranges enable row level security;
 alter table public.factus_api_tokens enable row level security;
+alter table public.fiscal_provider_tokens enable row level security;
 alter table public.store_fiscal_credentials enable row level security;
+alter table public.store_fiscal_provider_accounts enable row level security;
+alter table public.fiscal_provider_logs enable row level security;
 
 -- Read policies for tenant users.
 drop policy if exists tenant_read_electronic_invoices on public.electronic_invoices;
@@ -146,9 +149,33 @@ to service_role
 using (true)
 with check (true);
 
+drop policy if exists service_role_manage_fiscal_provider_tokens on public.fiscal_provider_tokens;
+create policy service_role_manage_fiscal_provider_tokens
+on public.fiscal_provider_tokens
+for all
+to service_role
+using (true)
+with check (true);
+
 drop policy if exists service_role_manage_store_fiscal_credentials on public.store_fiscal_credentials;
 create policy service_role_manage_store_fiscal_credentials
 on public.store_fiscal_credentials
+for all
+to service_role
+using (true)
+with check (true);
+
+drop policy if exists service_role_manage_store_fiscal_provider_accounts on public.store_fiscal_provider_accounts;
+create policy service_role_manage_store_fiscal_provider_accounts
+on public.store_fiscal_provider_accounts
+for all
+to service_role
+using (true)
+with check (true);
+
+drop policy if exists service_role_manage_fiscal_provider_logs on public.fiscal_provider_logs;
+create policy service_role_manage_fiscal_provider_logs
+on public.fiscal_provider_logs
 for all
 to service_role
 using (true)

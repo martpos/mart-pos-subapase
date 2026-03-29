@@ -23,7 +23,7 @@ set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
   v_ctx jsonb;
-  v_row public.store_fiscal_credentials;
+  v_row public.store_fiscal_provider_accounts;
 begin
   if p_store_id is null
      or p_environment is null
@@ -46,12 +46,13 @@ begin
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
   end if;
 
-  insert into public.store_fiscal_credentials (
+  insert into public.store_fiscal_provider_accounts (
     store_id,
     provider,
     environment,
     credential_data,
-    settings,
+    technical_metadata,
+    account_status,
     is_active,
     last_error_code,
     last_error_message
@@ -62,6 +63,7 @@ begin
     p_environment,
     p_credential_data,
     coalesce(p_settings, '{}'::jsonb),
+    case when coalesce(p_is_active, true) then 'active' else 'inactive' end,
     coalesce(p_is_active, true),
     null,
     null
@@ -69,7 +71,8 @@ begin
   on conflict (store_id, provider, environment) do update
   set
     credential_data = excluded.credential_data,
-    settings = excluded.settings,
+    technical_metadata = excluded.technical_metadata,
+    account_status = excluded.account_status,
     is_active = excluded.is_active,
     last_error_code = null,
     last_error_message = null,
@@ -83,7 +86,9 @@ begin
     'provider', v_row.provider,
     'environment', v_row.environment,
     'is_active', v_row.is_active,
-    'settings', v_row.settings,
+    'settings', v_row.technical_metadata,
+    'technical_metadata', v_row.technical_metadata,
+    'account_status', v_row.account_status,
     'credential_keys', coalesce(
       (
         select jsonb_agg(key order by key)

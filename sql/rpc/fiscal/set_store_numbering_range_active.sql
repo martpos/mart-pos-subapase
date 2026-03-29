@@ -72,6 +72,7 @@ begin
     'id', v_target.id,
     'store_id', v_target.store_id,
     'environment', v_target.environment,
+    'provider_numbering_range_id', coalesce(v_target.provider_numbering_range_id, v_target.factus_numbering_range_id),
     'factus_numbering_range_id', v_target.factus_numbering_range_id,
     'document_type_code', v_target.document_type_code,
     'is_active', v_target.is_active,

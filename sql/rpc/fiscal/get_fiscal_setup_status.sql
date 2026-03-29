@@ -41,7 +41,7 @@ begin
 
   select exists(
     select 1
-    from public.store_fiscal_credentials sfc
+    from public.store_fiscal_provider_accounts sfc
     where sfc.store_id = p_store_id
       and sfc.environment = p_environment
       and sfc.provider = p_provider

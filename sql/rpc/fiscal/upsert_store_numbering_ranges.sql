@@ -40,6 +40,7 @@ begin
     v_factus_id := coalesce(
       nullif(btrim(v_row ->> 'id'), '')::bigint,
       nullif(btrim(v_row ->> 'numbering_range_id'), '')::bigint,
+      nullif(btrim(v_row ->> 'provider_numbering_range_id'), '')::bigint,
       nullif(btrim(v_row ->> 'factus_numbering_range_id'), '')::bigint
     );
 
@@ -67,6 +68,7 @@ begin
       store_id,
       provider,
       environment,
+      provider_numbering_range_id,
       factus_numbering_range_id,
       document_type_code,
       prefix,
@@ -85,6 +87,7 @@ begin
       p_provider,
       p_environment,
       v_factus_id,
+      v_factus_id,
       v_doc_type,
       nullif(btrim(v_row ->> 'prefix'), ''),
       nullif(btrim(v_row ->> 'from_number'), '')::bigint,
@@ -100,6 +103,7 @@ begin
     on conflict (store_id, provider, environment, factus_numbering_range_id) do update
     set
       document_type_code = excluded.document_type_code,
+      provider_numbering_range_id = excluded.provider_numbering_range_id,
       prefix = excluded.prefix,
       from_number = excluded.from_number,
       to_number = excluded.to_number,

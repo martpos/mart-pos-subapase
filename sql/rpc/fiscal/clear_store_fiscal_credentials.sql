@@ -26,7 +26,7 @@ begin
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
   end if;
 
-  delete from public.store_fiscal_credentials
+  delete from public.store_fiscal_provider_accounts
   where store_id = p_store_id
     and environment = p_environment
     and provider = p_provider;

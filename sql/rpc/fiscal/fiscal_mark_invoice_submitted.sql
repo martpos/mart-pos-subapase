@@ -12,6 +12,9 @@ set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
   v_prev public.fiscal_doc_status;
+  v_store_id uuid;
+  v_provider public.fiscal_provider;
+  v_environment public.fiscal_env;
 begin
   if p_invoice_id is null then
     raise exception 'BAD_REQUEST';
@@ -19,8 +22,8 @@ begin
 
   set local row_security = off;
 
-  select status
-    into v_prev
+  select status, store_id, provider, environment
+    into v_prev, v_store_id, v_provider, v_environment
   from public.electronic_invoices
   where id = p_invoice_id
   limit 1;
@@ -52,6 +55,20 @@ begin
     'submitted',
     p_request_payload,
     'Invoice submitted to Factus'
+  );
+
+  perform public.log_fiscal_provider_event(
+    v_store_id,
+    v_provider,
+    v_environment,
+    'invoice',
+    p_invoice_id,
+    'submitted',
+    p_request_payload,
+    null,
+    null,
+    null,
+    '{}'::jsonb
   );
 end;
 $$;

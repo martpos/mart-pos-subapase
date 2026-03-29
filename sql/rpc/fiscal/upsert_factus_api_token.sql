@@ -15,7 +15,7 @@ security definer
 set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
-  v_row public.factus_api_tokens;
+  v_row public.fiscal_provider_tokens;
 begin
   if p_store_id is null
      or p_environment is null
@@ -26,6 +26,33 @@ begin
   end if;
 
   set local row_security = off;
+
+  insert into public.fiscal_provider_tokens (
+    store_id,
+    provider,
+    environment,
+    access_token,
+    refresh_token,
+    expires_at,
+    raw_data
+  )
+  values (
+    p_store_id,
+    p_provider,
+    p_environment,
+    p_access_token,
+    p_refresh_token,
+    p_expires_at,
+    '{}'::jsonb
+  )
+  on conflict (store_id, provider, environment) do update
+  set
+    access_token = excluded.access_token,
+    refresh_token = excluded.refresh_token,
+    expires_at = excluded.expires_at,
+    updated_at = now()
+  returning *
+    into v_row;
 
   insert into public.factus_api_tokens (
     store_id,
@@ -48,11 +75,16 @@ begin
     access_token = excluded.access_token,
     refresh_token = excluded.refresh_token,
     expires_at = excluded.expires_at,
-    updated_at = now()
-  returning *
-    into v_row;
+    updated_at = now();
 
-  return v_row;
+  return (
+    select t
+    from public.factus_api_tokens t
+    where t.store_id = p_store_id
+      and t.provider = p_provider
+      and t.environment = p_environment
+    limit 1
+  );
 end;
 $$;
 

@@ -12,9 +12,9 @@ security definer
 set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
-  v_credentials public.store_fiscal_credentials;
+  v_account public.store_fiscal_provider_accounts;
   v_profile public.store_fiscal_profiles;
-  v_token public.factus_api_tokens;
+  v_token public.fiscal_provider_tokens;
 begin
   if p_store_id is null or p_environment is null or p_provider is null then
     raise exception 'BAD_REQUEST';
@@ -23,15 +23,15 @@ begin
   set local row_security = off;
 
   select *
-    into v_credentials
-  from public.store_fiscal_credentials sfc
+    into v_account
+  from public.store_fiscal_provider_accounts sfc
   where sfc.store_id = p_store_id
     and sfc.environment = p_environment
     and sfc.provider = p_provider
     and sfc.is_active = true
   limit 1;
 
-  if not found or v_credentials.credential_data = '{}'::jsonb then
+  if not found or v_account.credential_data = '{}'::jsonb then
     raise exception 'FISCAL_CREDENTIALS_NOT_FOUND';
   end if;
 
@@ -46,7 +46,7 @@ begin
 
   select *
     into v_token
-  from public.factus_api_tokens fat
+  from public.fiscal_provider_tokens fat
   where fat.store_id = p_store_id
     and fat.environment = p_environment
     and fat.provider = p_provider
@@ -57,15 +57,26 @@ begin
     'provider', p_provider,
     'environment', p_environment,
     'fallback_to_env', false,
+    'provider_account', jsonb_build_object(
+      'id', v_account.id,
+      'credential_data', v_account.credential_data,
+      'technical_metadata', v_account.technical_metadata,
+      'account_status', v_account.account_status,
+      'is_active', v_account.is_active,
+      'last_validated_at', v_account.last_validated_at,
+      'last_error_code', v_account.last_error_code,
+      'last_error_message', v_account.last_error_message,
+      'updated_at', v_account.updated_at
+    ),
     'credentials', jsonb_build_object(
-      'id', v_credentials.id,
-      'credential_data', v_credentials.credential_data,
-      'settings', v_credentials.settings,
-      'is_active', v_credentials.is_active,
-      'last_validated_at', v_credentials.last_validated_at,
-      'last_error_code', v_credentials.last_error_code,
-      'last_error_message', v_credentials.last_error_message,
-      'updated_at', v_credentials.updated_at
+      'id', v_account.id,
+      'credential_data', v_account.credential_data,
+      'settings', v_account.technical_metadata,
+      'is_active', v_account.is_active,
+      'last_validated_at', v_account.last_validated_at,
+      'last_error_code', v_account.last_error_code,
+      'last_error_message', v_account.last_error_message,
+      'updated_at', v_account.updated_at
     ),
     'profile', case
       when v_profile.id is null then null

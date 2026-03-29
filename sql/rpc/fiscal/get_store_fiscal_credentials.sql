@@ -13,7 +13,7 @@ set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
   v_ctx jsonb;
-  v_row public.store_fiscal_credentials;
+  v_row public.store_fiscal_provider_accounts;
 begin
   if p_store_id is null or p_environment is null or p_provider is null then
     raise exception 'BAD_REQUEST';
@@ -29,7 +29,7 @@ begin
 
   select *
     into v_row
-  from public.store_fiscal_credentials sfc
+  from public.store_fiscal_provider_accounts sfc
   where sfc.store_id = p_store_id
     and sfc.environment = p_environment
     and sfc.provider = p_provider
@@ -52,7 +52,9 @@ begin
     'provider', v_row.provider,
     'environment', v_row.environment,
     'is_active', v_row.is_active,
-    'settings', v_row.settings,
+    'settings', v_row.technical_metadata,
+    'technical_metadata', v_row.technical_metadata,
+    'account_status', v_row.account_status,
     'credential_keys', coalesce(
       (
         select jsonb_agg(key order by key)

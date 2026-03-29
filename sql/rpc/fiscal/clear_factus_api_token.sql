@@ -18,6 +18,17 @@ begin
 
   set local row_security = off;
 
+  update public.fiscal_provider_tokens
+  set
+    access_token = null,
+    refresh_token = null,
+    expires_at = null,
+    raw_data = '{}'::jsonb,
+    updated_at = now()
+  where store_id = p_store_id
+    and provider = p_provider
+    and environment = p_environment;
+
   update public.factus_api_tokens
   set
     access_token = null,

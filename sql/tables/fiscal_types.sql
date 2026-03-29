@@ -19,7 +19,12 @@ begin
   end if;
 
   if not exists (select 1 from pg_type where typname = 'fiscal_provider') then
-    create type public.fiscal_provider as enum ('factus');
+    create type public.fiscal_provider as enum ('factus', 'siigo', 'alegra', 'custom');
+  else
+    alter type public.fiscal_provider add value if not exists 'factus';
+    alter type public.fiscal_provider add value if not exists 'siigo';
+    alter type public.fiscal_provider add value if not exists 'alegra';
+    alter type public.fiscal_provider add value if not exists 'custom';
   end if;
 end;
 $$;

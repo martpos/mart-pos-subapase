@@ -85,6 +85,7 @@ begin
     provider,
     environment,
     status,
+    provider_numbering_range_id,
     numbering_range_id,
     document_code,
     operation_type,
@@ -104,6 +105,7 @@ begin
     'factus',
     p_environment,
     'draft',
+    v_range.factus_numbering_range_id,
     v_range.factus_numbering_range_id,
     '01',
     '10',
@@ -233,6 +235,20 @@ begin
     null,
     'draft',
     'Invoice draft created from sale'
+  );
+
+  perform public.log_fiscal_provider_event(
+    p_store_id,
+    'factus',
+    p_environment,
+    'invoice',
+    v_invoice_id,
+    'draft_created',
+    null,
+    null,
+    null,
+    null,
+    jsonb_build_object('sale_id', p_sale_id)
   );
 
   return v_invoice_id;

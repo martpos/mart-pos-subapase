@@ -12,7 +12,7 @@ security definer
 set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
-  v_row public.factus_api_tokens;
+  v_row public.fiscal_provider_tokens;
 begin
   if p_store_id is null or p_environment is null or p_provider is null then
     raise exception 'BAD_REQUEST';
@@ -22,7 +22,7 @@ begin
 
   select *
     into v_row
-  from public.factus_api_tokens t
+  from public.fiscal_provider_tokens t
   where t.store_id = p_store_id
     and t.provider = p_provider
     and t.environment = p_environment
