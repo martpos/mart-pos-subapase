@@ -1,4 +1,4 @@
--- Canonical table definitions: Colombia fiscal module with provider-neutral storage.
+-- Canonical table definitions: multi-country fiscal module with provider-neutral storage.
 
 create table if not exists public.store_fiscal_profiles (
   id uuid primary key default extensions.uuid_generate_v4(),
@@ -8,15 +8,17 @@ create table if not exists public.store_fiscal_profiles (
   environment public.fiscal_env not null default 'sandbox',
   legal_name text not null,
   commercial_name text,
-  nit text not null,
+  tax_id text not null,
+  country_fiscal_data jsonb not null default '{}'::jsonb,
+  nit text,
   dv text,
   email text,
   phone text,
   address text not null,
-  municipality_id integer not null,
-  tribute_id integer not null,
-  organization_type_id integer not null,
-  identification_document_id integer not null,
+  municipality_id integer,
+  tribute_id integer,
+  organization_type_id integer,
+  identification_document_id integer,
   responsibilities jsonb not null default '[]'::jsonb,
   enabled boolean not null default true,
   sandbox_enabled boolean not null default true,
@@ -26,6 +28,10 @@ create table if not exists public.store_fiscal_profiles (
   updated_at timestamptz not null default now(),
   constraint store_fiscal_profiles_store_id_fkey
     foreign key (store_id) references public.stores(id) on delete cascade,
+  constraint store_fiscal_profiles_tax_id_check
+    check (btrim(tax_id) <> ''),
+  constraint store_fiscal_profiles_country_fiscal_data_object_check
+    check (jsonb_typeof(country_fiscal_data) = 'object'),
   constraint store_fiscal_profiles_store_provider_environment_key
     unique (store_id, provider, environment)
 );
@@ -330,35 +336,42 @@ create index if not exists idx_fiscal_provider_logs_scope
   on public.fiscal_provider_logs(store_id, provider, environment, created_at desc);
 
 create table if not exists public.fe_municipalities (
-  id integer primary key,
+  country_code text not null default 'CO',
+  id integer not null,
   name text not null,
   department text,
   code text,
   raw_data jsonb not null default '{}'::jsonb,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (country_code, id)
 );
 
 create table if not exists public.fe_tributes (
-  id integer primary key,
+  country_code text not null default 'CO',
+  id integer not null,
   code text not null,
   name text not null,
   raw_data jsonb not null default '{}'::jsonb,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (country_code, id)
 );
 
 create table if not exists public.fe_measure_units (
-  id integer primary key,
+  country_code text not null default 'CO',
+  id integer not null,
   code text,
   name text not null,
   raw_data jsonb not null default '{}'::jsonb,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (country_code, id)
 );
 
 create table if not exists public.fe_reference_codes (
+  country_code text not null default 'CO',
   category text not null,
   code text not null,
   name text not null,
   raw_data jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now(),
-  primary key (category, code)
+  primary key (country_code, category, code)
 );

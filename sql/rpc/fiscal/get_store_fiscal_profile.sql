@@ -54,6 +54,8 @@ begin
     'environment', v_profile.environment,
     'legal_name', v_profile.legal_name,
     'commercial_name', v_profile.commercial_name,
+    'tax_id', v_profile.tax_id,
+    'country_fiscal_data', v_profile.country_fiscal_data,
     'nit', v_profile.nit,
     'dv', v_profile.dv,
     'email', v_profile.email,

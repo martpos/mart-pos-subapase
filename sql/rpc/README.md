@@ -53,14 +53,14 @@ Store canonical RPC function definitions exposed to clients.
 - `fiscal/fiscal_mark_credit_note_failed.sql`: defines `public.fiscal_mark_credit_note_failed(...)` to persist credit-note submission failure.
 - `fiscal/get_store_fiscal_profile.sql`: defines `public.get_store_fiscal_profile(p_store_id, p_environment, p_provider)` to fetch one store fiscal profile per environment/provider and actor context (owner/admin).
 - `fiscal/get_public_sale_by_number_or_cufe.sql`: defines `public.get_public_sale_by_number_or_cufe(p_query)` for public invoice lookup by sale number or CUFE, returning public sale data, items, DIAN readiness flags, and public action booleans.
-- `fiscal/create_store_fiscal_profile.sql`: defines `public.create_store_fiscal_profile(...)` to create store fiscal profile (owner/admin only).
-- `fiscal/set_store_fiscal_profile_data.sql`: defines `public.set_store_fiscal_profile_data(...)` to update store fiscal profile (owner/admin only).
+- `fiscal/create_store_fiscal_profile.sql`: defines `public.create_store_fiscal_profile(...)` to create a store fiscal profile with `country_code`, `tax_id`, and `country_fiscal_data` (owner/admin only).
+- `fiscal/set_store_fiscal_profile_data.sql`: defines `public.set_store_fiscal_profile_data(...)` to update a store fiscal profile and its country-specific fiscal data (owner/admin only).
 - `fiscal/set_store_fiscal_provider_account.sql`: defines `public.set_store_fiscal_provider_account(...)` to upsert per-store/provider/environment provider accounts without returning secrets.
 - `fiscal/get_store_fiscal_provider_account.sql`: defines `public.get_store_fiscal_provider_account(...)` to fetch masked provider-account metadata for owner/admin settings flows.
 - `fiscal/clear_store_fiscal_provider_account.sql`: defines `public.clear_store_fiscal_provider_account(...)` to remove one provider account scope and clear its token cache.
 - `fiscal/resolve_store_fiscal_provider_context.sql`: defines `public.resolve_store_fiscal_provider_context(...)` for server-only resolution of store/provider/environment fiscal credentials, profile, and token cache.
-- `fiscal/upsert_fe_municipalities.sql`: defines `public.upsert_fe_municipalities(p_rows)` to bulk upsert municipalities catalog from Factus payloads.
-- `fiscal/get_fe_municipalities.sql`: defines `public.get_fe_municipalities(p_search, p_limit, p_offset)` for paginated municipality lookups in UI.
+- `fiscal/upsert_fe_municipalities.sql`: defines `public.upsert_fe_municipalities(p_country_code, p_rows)` to bulk upsert municipalities catalog by country.
+- `fiscal/get_fe_municipalities.sql`: defines `public.get_fe_municipalities(p_country_code, p_search, p_limit, p_offset)` for paginated municipality lookups in UI.
 - `fiscal/upsert_store_numbering_ranges.sql`: defines `public.upsert_store_numbering_ranges(p_store_id, p_environment, p_ranges, p_provider)` to persist numbering ranges per store/provider/environment.
 - `fiscal/get_store_numbering_ranges.sql`: defines `public.get_store_numbering_ranges(...)` for paginated range listing by store/provider/environment/document status.
 - `fiscal/get_electronic_invoices.sql`: defines `public.get_electronic_invoices(...)` for paginated electronic-invoice listing with status/environment filters and search by invoice/CUFE/sale/error/customer/cashier (including `sale_number`) plus sale context (employee, payment method, totals, register name, item quantity sum).

@@ -1,8 +1,9 @@
--- Canonical RPC: bulk upsert tributes reference catalog from Factus.
+-- Canonical RPC: bulk upsert tributes reference catalog by country.
 
-drop function if exists public.upsert_fe_tributes(jsonb);
+drop function if exists public.upsert_fe_tributes(text, jsonb);
 
 create or replace function public.upsert_fe_tributes(
+  p_country_code text,
   p_rows jsonb
 ) returns json
 language plpgsql
@@ -16,7 +17,7 @@ declare
   v_name text;
   v_processed integer := 0;
 begin
-  if p_rows is null or jsonb_typeof(p_rows) <> 'array' then
+  if p_country_code is null or btrim(p_country_code) = '' or p_rows is null or jsonb_typeof(p_rows) <> 'array' then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -35,6 +36,7 @@ begin
     end if;
 
     insert into public.fe_tributes (
+      country_code,
       id,
       code,
       name,
@@ -42,13 +44,14 @@ begin
       updated_at
     )
     values (
+      upper(btrim(p_country_code)),
       v_id,
       v_code,
       v_name,
       v_row,
       now()
     )
-    on conflict (id) do update
+    on conflict (country_code, id) do update
     set
       code = excluded.code,
       name = excluded.name,
@@ -62,5 +65,5 @@ begin
 end;
 $$;
 
-revoke all on function public.upsert_fe_tributes(jsonb) from public;
-grant execute on function public.upsert_fe_tributes(jsonb) to service_role;
+revoke all on function public.upsert_fe_tributes(text, jsonb) from public;
+grant execute on function public.upsert_fe_tributes(text, jsonb) to service_role;

@@ -6,6 +6,7 @@ drop function if exists public.set_store_fiscal_profile_data(
   text,
   text,
   text,
+  text,
   integer,
   integer,
   integer,
@@ -14,6 +15,8 @@ drop function if exists public.set_store_fiscal_profile_data(
   text,
   text,
   text,
+  text,
+  jsonb,
   jsonb,
   boolean,
   boolean,
@@ -25,8 +28,9 @@ drop function if exists public.set_store_fiscal_profile_data(
 create or replace function public.set_store_fiscal_profile_data(
   p_store_id uuid,
   p_environment public.fiscal_env,
+  p_country_code text default null,
   p_legal_name text default null,
-  p_nit text default null,
+  p_tax_id text default null,
   p_address text default null,
   p_municipality_id integer default null,
   p_tribute_id integer default null,
@@ -36,7 +40,9 @@ create or replace function public.set_store_fiscal_profile_data(
   p_dv text default null,
   p_email text default null,
   p_phone text default null,
+  p_nit text default null,
   p_responsibilities jsonb default null,
+  p_country_fiscal_data jsonb default null,
   p_enabled boolean default null,
   p_sandbox_enabled boolean default null,
   p_production_enabled boolean default null,
@@ -63,11 +69,15 @@ begin
     raise exception 'BAD_REQUEST';
   end if;
 
+  if p_country_fiscal_data is not null and jsonb_typeof(p_country_fiscal_data) <> 'object' then
+    raise exception 'BAD_REQUEST';
+  end if;
+
   if p_legal_name is not null and btrim(p_legal_name) = '' then
     raise exception 'BAD_REQUEST';
   end if;
 
-  if p_nit is not null and btrim(p_nit) = '' then
+  if p_tax_id is not null and btrim(p_tax_id) = '' then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -85,9 +95,25 @@ begin
 
   update public.store_fiscal_profiles sfp
   set
+    country_code = coalesce(nullif(upper(btrim(p_country_code)), ''), sfp.country_code),
     legal_name = coalesce(nullif(btrim(p_legal_name), ''), sfp.legal_name),
     commercial_name = case when p_commercial_name is null then sfp.commercial_name else nullif(btrim(p_commercial_name), '') end,
-    nit = coalesce(nullif(btrim(p_nit), ''), sfp.nit),
+    tax_id = coalesce(nullif(btrim(p_tax_id), ''), sfp.tax_id),
+    country_fiscal_data = coalesce(sfp.country_fiscal_data, '{}'::jsonb)
+      || coalesce(p_country_fiscal_data, '{}'::jsonb)
+      || jsonb_strip_nulls(jsonb_build_object(
+        'municipality_id', p_municipality_id,
+        'tribute_id', p_tribute_id,
+        'organization_type_id', p_organization_type_id,
+        'identification_document_id', p_identification_document_id,
+        'responsibilities', p_responsibilities,
+        'dv', case when p_dv is null then null else nullif(btrim(p_dv), '') end,
+        'nit', case when p_nit is null then null else nullif(btrim(p_nit), '') end
+      )),
+    nit = case
+      when p_nit is null then sfp.nit
+      else nullif(btrim(p_nit), '')
+    end,
     dv = case when p_dv is null then sfp.dv else nullif(btrim(p_dv), '') end,
     email = case when p_email is null then sfp.email else nullif(btrim(p_email), '') end,
     phone = case when p_phone is null then sfp.phone else nullif(btrim(p_phone), '') end,
@@ -119,6 +145,8 @@ begin
     'environment', v_profile.environment,
     'legal_name', v_profile.legal_name,
     'commercial_name', v_profile.commercial_name,
+    'tax_id', v_profile.tax_id,
+    'country_fiscal_data', v_profile.country_fiscal_data,
     'nit', v_profile.nit,
     'dv', v_profile.dv,
     'email', v_profile.email,
@@ -146,6 +174,7 @@ revoke all on function public.set_store_fiscal_profile_data(
   text,
   text,
   text,
+  text,
   integer,
   integer,
   integer,
@@ -154,6 +183,8 @@ revoke all on function public.set_store_fiscal_profile_data(
   text,
   text,
   text,
+  text,
+  jsonb,
   jsonb,
   boolean,
   boolean,
@@ -168,6 +199,7 @@ grant execute on function public.set_store_fiscal_profile_data(
   text,
   text,
   text,
+  text,
   integer,
   integer,
   integer,
@@ -176,6 +208,8 @@ grant execute on function public.set_store_fiscal_profile_data(
   text,
   text,
   text,
+  text,
+  jsonb,
   jsonb,
   boolean,
   boolean,

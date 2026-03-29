@@ -1,8 +1,9 @@
--- Canonical RPC: bulk upsert municipalities reference catalog from Factus.
+-- Canonical RPC: bulk upsert municipalities reference catalog by country.
 
-drop function if exists public.upsert_fe_municipalities(jsonb);
+drop function if exists public.upsert_fe_municipalities(text, jsonb);
 
 create or replace function public.upsert_fe_municipalities(
+  p_country_code text,
   p_rows jsonb
 ) returns json
 language plpgsql
@@ -15,7 +16,7 @@ declare
   v_name text;
   v_processed integer := 0;
 begin
-  if p_rows is null or jsonb_typeof(p_rows) <> 'array' then
+  if p_country_code is null or btrim(p_country_code) = '' or p_rows is null or jsonb_typeof(p_rows) <> 'array' then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -33,6 +34,7 @@ begin
     end if;
 
     insert into public.fe_municipalities (
+      country_code,
       id,
       name,
       department,
@@ -41,6 +43,7 @@ begin
       updated_at
     )
     values (
+      upper(btrim(p_country_code)),
       v_id,
       v_name,
       nullif(btrim(v_row ->> 'department'), ''),
@@ -48,7 +51,7 @@ begin
       v_row,
       now()
     )
-    on conflict (id) do update
+    on conflict (country_code, id) do update
     set
       name = excluded.name,
       department = excluded.department,
@@ -65,5 +68,5 @@ begin
 end;
 $$;
 
-revoke all on function public.upsert_fe_municipalities(jsonb) from public;
-grant execute on function public.upsert_fe_municipalities(jsonb) to service_role;
+revoke all on function public.upsert_fe_municipalities(text, jsonb) from public;
+grant execute on function public.upsert_fe_municipalities(text, jsonb) to service_role;

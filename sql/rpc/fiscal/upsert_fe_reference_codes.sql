@@ -1,8 +1,9 @@
--- Canonical RPC: bulk upsert generic reference codes catalog from Factus.
+-- Canonical RPC: bulk upsert generic reference codes catalog by country.
 
-drop function if exists public.upsert_fe_reference_codes(text, jsonb);
+drop function if exists public.upsert_fe_reference_codes(text, text, jsonb);
 
 create or replace function public.upsert_fe_reference_codes(
+  p_country_code text,
   p_category text,
   p_rows jsonb
 ) returns json
@@ -16,7 +17,7 @@ declare
   v_name text;
   v_processed integer := 0;
 begin
-  if p_category is null or btrim(p_category) = '' or p_rows is null or jsonb_typeof(p_rows) <> 'array' then
+  if p_country_code is null or btrim(p_country_code) = '' or p_category is null or btrim(p_category) = '' or p_rows is null or jsonb_typeof(p_rows) <> 'array' then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -37,6 +38,7 @@ begin
     end if;
 
     insert into public.fe_reference_codes (
+      country_code,
       category,
       code,
       name,
@@ -44,13 +46,14 @@ begin
       updated_at
     )
     values (
+      upper(btrim(p_country_code)),
       btrim(p_category),
       v_code,
       v_name,
       v_row,
       now()
     )
-    on conflict (category, code) do update
+    on conflict (country_code, category, code) do update
     set
       name = excluded.name,
       raw_data = excluded.raw_data,
@@ -60,11 +63,12 @@ begin
   end loop;
 
   return json_build_object(
+    'country_code', upper(btrim(p_country_code)),
     'category', btrim(p_category),
     'processed', v_processed
   );
 end;
 $$;
 
-revoke all on function public.upsert_fe_reference_codes(text, jsonb) from public;
-grant execute on function public.upsert_fe_reference_codes(text, jsonb) to service_role;
+revoke all on function public.upsert_fe_reference_codes(text, text, jsonb) from public;
+grant execute on function public.upsert_fe_reference_codes(text, text, jsonb) to service_role;

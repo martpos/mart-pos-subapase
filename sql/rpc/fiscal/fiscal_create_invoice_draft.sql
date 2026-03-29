@@ -139,8 +139,11 @@ begin
     ),
     jsonb_build_object(
       'store_id', v_profile.store_id,
+      'country_code', v_profile.country_code,
       'legal_name', v_profile.legal_name,
       'commercial_name', v_profile.commercial_name,
+      'tax_id', v_profile.tax_id,
+      'country_fiscal_data', v_profile.country_fiscal_data,
       'nit', v_profile.nit,
       'dv', v_profile.dv,
       'email', v_profile.email,
