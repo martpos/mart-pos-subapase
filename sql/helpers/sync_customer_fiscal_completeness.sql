@@ -3,6 +3,7 @@
 create or replace function public.sync_customer_fiscal_completeness()
 returns trigger
 language plpgsql
+set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
   v_usable_name text;
