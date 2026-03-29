@@ -18,12 +18,13 @@ drop function if exists public.create_store_fiscal_profile(
   boolean,
   boolean,
   boolean,
-  jsonb
+  jsonb,
+  public.fiscal_provider
 );
 
 create or replace function public.create_store_fiscal_profile(
   p_store_id uuid,
-  p_environment public.fiscal_env,
+  p_environment public.fiscal_env default 'sandbox',
   p_legal_name text,
   p_nit text,
   p_address text,
@@ -39,7 +40,8 @@ create or replace function public.create_store_fiscal_profile(
   p_enabled boolean default true,
   p_sandbox_enabled boolean default true,
   p_production_enabled boolean default false,
-  p_settings jsonb default '{}'::jsonb
+  p_settings jsonb default '{}'::jsonb,
+  p_provider public.fiscal_provider default 'factus'
 ) returns public.store_fiscal_profiles
 language plpgsql
 security definer
@@ -50,6 +52,7 @@ declare
   v_new public.store_fiscal_profiles;
 begin
   if p_store_id is null
+     or p_provider is null
      or p_environment is null
      or p_legal_name is null
      or btrim(p_legal_name) = ''
@@ -84,6 +87,8 @@ begin
     select 1
     from public.store_fiscal_profiles sfp
     where sfp.store_id = p_store_id
+      and sfp.provider = p_provider
+      and sfp.environment = p_environment
   ) then
     raise exception 'FISCAL_PROFILE_ALREADY_EXISTS';
   end if;
@@ -112,7 +117,7 @@ begin
   )
   values (
     p_store_id,
-    'factus',
+    p_provider,
     'CO',
     p_environment,
     btrim(p_legal_name),
@@ -157,7 +162,8 @@ revoke all on function public.create_store_fiscal_profile(
   boolean,
   boolean,
   boolean,
-  jsonb
+  jsonb,
+  public.fiscal_provider
 ) from public;
 
 grant execute on function public.create_store_fiscal_profile(
@@ -178,5 +184,6 @@ grant execute on function public.create_store_fiscal_profile(
   boolean,
   boolean,
   boolean,
-  jsonb
+  jsonb,
+  public.fiscal_provider
 ) to authenticated, service_role;

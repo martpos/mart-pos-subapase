@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "scope": [
     "sql/helpers",
     "sql/rpc"
@@ -90,6 +90,7 @@
     { "code": "FISCAL_SALE_NOT_FOUND", "category": "fiscal_module", "description": "Sale does not exist in the expected store scope." },
     { "code": "FISCAL_PROFILE_NOT_FOUND", "category": "fiscal_module", "description": "Store fiscal profile is missing or disabled for target environment." },
     { "code": "FISCAL_PROFILE_ALREADY_EXISTS", "category": "fiscal_module", "description": "Store already has a fiscal profile row." },
+    { "code": "FISCAL_CREDENTIALS_NOT_FOUND", "category": "fiscal_module", "description": "No active fiscal credentials exist for the target store/provider/environment." },
     { "code": "FISCAL_NUMBERING_RANGE_NOT_FOUND", "category": "fiscal_module", "description": "No active numbering range exists for store/environment/document type." },
     { "code": "FISCAL_INVOICE_NOT_FOUND", "category": "fiscal_module", "description": "Electronic invoice was not found." },
     { "code": "FISCAL_INVOICE_ALREADY_EXISTS_FOR_SALE", "category": "fiscal_module", "description": "Sale already has an associated electronic invoice." },

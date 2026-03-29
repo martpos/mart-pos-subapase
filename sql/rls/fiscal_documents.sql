@@ -8,6 +8,7 @@ alter table public.electronic_credit_note_items enable row level security;
 alter table public.store_fiscal_profiles enable row level security;
 alter table public.store_numbering_ranges enable row level security;
 alter table public.factus_api_tokens enable row level security;
+alter table public.store_fiscal_credentials enable row level security;
 
 -- Read policies for tenant users.
 drop policy if exists tenant_read_electronic_invoices on public.electronic_invoices;
@@ -140,6 +141,14 @@ with check (true);
 drop policy if exists service_role_manage_factus_api_tokens on public.factus_api_tokens;
 create policy service_role_manage_factus_api_tokens
 on public.factus_api_tokens
+for all
+to service_role
+using (true)
+with check (true);
+
+drop policy if exists service_role_manage_store_fiscal_credentials on public.store_fiscal_credentials;
+create policy service_role_manage_store_fiscal_credentials
+on public.store_fiscal_credentials
 for all
 to service_role
 using (true)

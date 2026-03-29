@@ -18,12 +18,13 @@ drop function if exists public.set_store_fiscal_profile_data(
   boolean,
   boolean,
   boolean,
-  jsonb
+  jsonb,
+  public.fiscal_provider
 );
 
 create or replace function public.set_store_fiscal_profile_data(
   p_store_id uuid,
-  p_environment public.fiscal_env default null,
+  p_environment public.fiscal_env default 'sandbox',
   p_legal_name text default null,
   p_nit text default null,
   p_address text default null,
@@ -39,7 +40,8 @@ create or replace function public.set_store_fiscal_profile_data(
   p_enabled boolean default null,
   p_sandbox_enabled boolean default null,
   p_production_enabled boolean default null,
-  p_settings jsonb default null
+  p_settings jsonb default null,
+  p_provider public.fiscal_provider default 'factus'
 ) returns json
 language plpgsql
 security definer
@@ -83,7 +85,6 @@ begin
 
   update public.store_fiscal_profiles sfp
   set
-    environment = coalesce(p_environment, sfp.environment),
     legal_name = coalesce(nullif(btrim(p_legal_name), ''), sfp.legal_name),
     commercial_name = case when p_commercial_name is null then sfp.commercial_name else nullif(btrim(p_commercial_name), '') end,
     nit = coalesce(nullif(btrim(p_nit), ''), sfp.nit),
@@ -101,6 +102,8 @@ begin
     production_enabled = coalesce(p_production_enabled, sfp.production_enabled),
     settings = coalesce(p_settings, sfp.settings)
   where sfp.store_id = p_store_id
+    and sfp.environment = p_environment
+    and sfp.provider = p_provider
   returning *
     into v_profile;
 
@@ -155,7 +158,8 @@ revoke all on function public.set_store_fiscal_profile_data(
   boolean,
   boolean,
   boolean,
-  jsonb
+  jsonb,
+  public.fiscal_provider
 ) from public;
 
 grant execute on function public.set_store_fiscal_profile_data(
@@ -176,5 +180,6 @@ grant execute on function public.set_store_fiscal_profile_data(
   boolean,
   boolean,
   boolean,
-  jsonb
+  jsonb,
+  public.fiscal_provider
 ) to authenticated, service_role;

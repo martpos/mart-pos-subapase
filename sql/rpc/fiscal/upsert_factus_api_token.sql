@@ -1,13 +1,14 @@
 -- Canonical RPC: upsert Factus OAuth tokens per store/environment (server-only).
 
-drop function if exists public.upsert_factus_api_token(uuid, public.fiscal_env, text, text, timestamptz);
+drop function if exists public.upsert_factus_api_token(uuid, public.fiscal_env, text, text, timestamptz, public.fiscal_provider);
 
 create or replace function public.upsert_factus_api_token(
   p_store_id uuid,
   p_environment public.fiscal_env,
   p_access_token text,
   p_refresh_token text default null,
-  p_expires_at timestamptz default null
+  p_expires_at timestamptz default null,
+  p_provider public.fiscal_provider default 'factus'
 ) returns public.factus_api_tokens
 language plpgsql
 security definer
@@ -18,6 +19,7 @@ declare
 begin
   if p_store_id is null
      or p_environment is null
+     or p_provider is null
      or p_access_token is null
      or btrim(p_access_token) = '' then
     raise exception 'BAD_REQUEST';
@@ -27,6 +29,7 @@ begin
 
   insert into public.factus_api_tokens (
     store_id,
+    provider,
     environment,
     access_token,
     refresh_token,
@@ -34,12 +37,13 @@ begin
   )
   values (
     p_store_id,
+    p_provider,
     p_environment,
     p_access_token,
     p_refresh_token,
     p_expires_at
   )
-  on conflict (store_id, environment) do update
+  on conflict (store_id, provider, environment) do update
   set
     access_token = excluded.access_token,
     refresh_token = excluded.refresh_token,
@@ -52,5 +56,5 @@ begin
 end;
 $$;
 
-revoke all on function public.upsert_factus_api_token(uuid, public.fiscal_env, text, text, timestamptz) from public;
-grant execute on function public.upsert_factus_api_token(uuid, public.fiscal_env, text, text, timestamptz) to service_role;
+revoke all on function public.upsert_factus_api_token(uuid, public.fiscal_env, text, text, timestamptz, public.fiscal_provider) from public;
+grant execute on function public.upsert_factus_api_token(uuid, public.fiscal_env, text, text, timestamptz, public.fiscal_provider) to service_role;

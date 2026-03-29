@@ -1,12 +1,13 @@
 -- Canonical RPC: set one active numbering range per document type and environment.
 
-drop function if exists public.set_store_numbering_range_active(uuid, public.fiscal_env, bigint, text);
+drop function if exists public.set_store_numbering_range_active(uuid, public.fiscal_env, bigint, text, public.fiscal_provider);
 
 create or replace function public.set_store_numbering_range_active(
   p_store_id uuid,
   p_environment public.fiscal_env,
   p_factus_numbering_range_id bigint,
-  p_document_type_code text
+  p_document_type_code text,
+  p_provider public.fiscal_provider default 'factus'
 ) returns json
 language plpgsql
 security definer
@@ -20,6 +21,7 @@ begin
      or p_environment is null
      or p_factus_numbering_range_id is null
      or p_document_type_code is null
+     or p_provider is null
      or btrim(p_document_type_code) = '' then
     raise exception 'BAD_REQUEST';
   end if;
@@ -36,6 +38,7 @@ begin
     into v_target
   from public.store_numbering_ranges snr
   where snr.store_id = p_store_id
+    and snr.provider = p_provider
     and snr.environment = p_environment
     and snr.factus_numbering_range_id = p_factus_numbering_range_id
     and snr.document_type_code = btrim(p_document_type_code)
@@ -50,6 +53,7 @@ begin
     is_active = false,
     updated_at = now()
   where store_id = p_store_id
+    and provider = p_provider
     and environment = p_environment
     and document_type_code = btrim(p_document_type_code);
 
@@ -58,6 +62,7 @@ begin
     is_active = true,
     updated_at = now()
   where store_id = p_store_id
+    and provider = p_provider
     and environment = p_environment
     and factus_numbering_range_id = p_factus_numbering_range_id
     and document_type_code = btrim(p_document_type_code)
@@ -75,5 +80,5 @@ begin
 end;
 $$;
 
-revoke all on function public.set_store_numbering_range_active(uuid, public.fiscal_env, bigint, text) from public;
-grant execute on function public.set_store_numbering_range_active(uuid, public.fiscal_env, bigint, text) to authenticated, service_role;
+revoke all on function public.set_store_numbering_range_active(uuid, public.fiscal_env, bigint, text, public.fiscal_provider) from public;
+grant execute on function public.set_store_numbering_range_active(uuid, public.fiscal_env, bigint, text, public.fiscal_provider) to authenticated, service_role;

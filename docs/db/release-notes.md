@@ -108,6 +108,16 @@ This file tracks database-facing contract changes consumed by clients.
   - Removed: none
 - Notes: new `get_electronic_invoices` supports store/environment/status/search/date filters and returns `total_count` for pagination.
 
+- Date: 2026-03-29
+- Scope: migration / rpc / fiscal / credentials
+- Summary: add store-scoped fiscal credentials and align fiscal profile, numbering, and token cache with `store + provider + environment`.
+- Semantic Catalog Version: v3
+- Semantic Codes:
+  - Added: `FISCAL_CREDENTIALS_NOT_FOUND`
+  - Changed: none
+  - Removed: none
+- Notes: adds `store_fiscal_credentials`, server-only context resolution, token cache by store/provider/environment, and readiness checks that now require active credentials.
+
 - Date: 2026-03-09
 - Scope: migration / rpc / fiscal
 - Summary: extend `get_electronic_invoices` with sale context fields and item quantity aggregation.

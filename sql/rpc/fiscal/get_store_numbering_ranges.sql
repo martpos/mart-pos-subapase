@@ -1,6 +1,6 @@
 -- Canonical RPC: list numbering ranges by store/environment/document.
 
-drop function if exists public.get_store_numbering_ranges(uuid, public.fiscal_env, text, boolean, integer, integer);
+drop function if exists public.get_store_numbering_ranges(uuid, public.fiscal_env, text, boolean, integer, integer, public.fiscal_provider);
 
 create or replace function public.get_store_numbering_ranges(
   p_store_id uuid,
@@ -8,7 +8,8 @@ create or replace function public.get_store_numbering_ranges(
   p_document_type_code text default null,
   p_is_active boolean default null,
   p_limit integer default 100,
-  p_offset integer default 0
+  p_offset integer default 0,
+  p_provider public.fiscal_provider default 'factus'
 ) returns table(
   id uuid,
   store_id uuid,
@@ -66,6 +67,7 @@ begin
     count(*) over() as total_count
   from public.store_numbering_ranges snr
   where snr.store_id = p_store_id
+    and snr.provider = p_provider
     and (p_environment is null or snr.environment = p_environment)
     and (p_document_type_code is null or snr.document_type_code = p_document_type_code)
     and (p_is_active is null or snr.is_active = p_is_active)
@@ -75,5 +77,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_store_numbering_ranges(uuid, public.fiscal_env, text, boolean, integer, integer) from public;
-grant execute on function public.get_store_numbering_ranges(uuid, public.fiscal_env, text, boolean, integer, integer) to authenticated, service_role;
+revoke all on function public.get_store_numbering_ranges(uuid, public.fiscal_env, text, boolean, integer, integer, public.fiscal_provider) from public;
+grant execute on function public.get_store_numbering_ranges(uuid, public.fiscal_env, text, boolean, integer, integer, public.fiscal_provider) to authenticated, service_role;

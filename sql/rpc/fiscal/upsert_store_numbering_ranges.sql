@@ -1,11 +1,12 @@
 -- Canonical RPC: bulk upsert store numbering ranges from Factus.
 
-drop function if exists public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb);
+drop function if exists public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb, public.fiscal_provider);
 
 create or replace function public.upsert_store_numbering_ranges(
   p_store_id uuid,
   p_environment public.fiscal_env,
-  p_ranges jsonb
+  p_ranges jsonb,
+  p_provider public.fiscal_provider default 'factus'
 ) returns json
 language plpgsql
 security definer
@@ -20,7 +21,7 @@ declare
   v_updated integer := 0;
   v_exists boolean;
 begin
-  if p_store_id is null or p_environment is null or p_ranges is null or jsonb_typeof(p_ranges) <> 'array' then
+  if p_store_id is null or p_environment is null or p_ranges is null or jsonb_typeof(p_ranges) <> 'array' or p_provider is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -56,6 +57,7 @@ begin
       select 1
       from public.store_numbering_ranges snr
       where snr.store_id = p_store_id
+        and snr.provider = p_provider
         and snr.environment = p_environment
         and snr.factus_numbering_range_id = v_factus_id
     )
@@ -80,7 +82,7 @@ begin
     )
     values (
       p_store_id,
-      'factus',
+      p_provider,
       p_environment,
       v_factus_id,
       v_doc_type,
@@ -95,7 +97,7 @@ begin
       coalesce((v_row ->> 'is_active')::boolean, true),
       v_row
     )
-    on conflict (store_id, environment, factus_numbering_range_id) do update
+    on conflict (store_id, provider, environment, factus_numbering_range_id) do update
     set
       document_type_code = excluded.document_type_code,
       prefix = excluded.prefix,
@@ -124,5 +126,5 @@ begin
 end;
 $$;
 
-revoke all on function public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb) from public;
-grant execute on function public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb) to authenticated, service_role;
+revoke all on function public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb, public.fiscal_provider) from public;
+grant execute on function public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb, public.fiscal_provider) to authenticated, service_role;

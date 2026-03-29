@@ -1,10 +1,11 @@
 -- Canonical RPC: fetch Factus OAuth token by store/environment (server-only).
 
-drop function if exists public.get_factus_api_token(uuid, public.fiscal_env);
+drop function if exists public.get_factus_api_token(uuid, public.fiscal_env, public.fiscal_provider);
 
 create or replace function public.get_factus_api_token(
   p_store_id uuid,
-  p_environment public.fiscal_env
+  p_environment public.fiscal_env,
+  p_provider public.fiscal_provider default 'factus'
 ) returns json
 language plpgsql
 security definer
@@ -13,7 +14,7 @@ as $$
 declare
   v_row public.factus_api_tokens;
 begin
-  if p_store_id is null or p_environment is null then
+  if p_store_id is null or p_environment is null or p_provider is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -23,12 +24,14 @@ begin
     into v_row
   from public.factus_api_tokens t
   where t.store_id = p_store_id
+    and t.provider = p_provider
     and t.environment = p_environment
   limit 1;
 
   if not found then
     return json_build_object(
       'store_id', p_store_id,
+      'provider', p_provider,
       'environment', p_environment,
       'exists', false
     );
@@ -37,6 +40,7 @@ begin
   return json_build_object(
     'id', v_row.id,
     'store_id', v_row.store_id,
+    'provider', v_row.provider,
     'environment', v_row.environment,
     'access_token', v_row.access_token,
     'refresh_token', v_row.refresh_token,
@@ -47,5 +51,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_factus_api_token(uuid, public.fiscal_env) from public;
-grant execute on function public.get_factus_api_token(uuid, public.fiscal_env) to service_role;
+revoke all on function public.get_factus_api_token(uuid, public.fiscal_env, public.fiscal_provider) from public;
+grant execute on function public.get_factus_api_token(uuid, public.fiscal_env, public.fiscal_provider) to service_role;

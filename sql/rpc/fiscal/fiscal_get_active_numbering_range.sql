@@ -1,11 +1,12 @@
 -- Canonical RPC: fetch active numbering range for store/environment/document type.
 
-drop function if exists public.fiscal_get_active_numbering_range(uuid, public.fiscal_env, text);
+drop function if exists public.fiscal_get_active_numbering_range(uuid, public.fiscal_env, text, public.fiscal_provider);
 
 create or replace function public.fiscal_get_active_numbering_range(
   p_store_id uuid,
   p_environment public.fiscal_env,
-  p_document_type_code text
+  p_document_type_code text,
+  p_provider public.fiscal_provider default 'factus'
 ) returns public.store_numbering_ranges
 language plpgsql
 security definer
@@ -14,7 +15,7 @@ as $$
 declare
   v_row public.store_numbering_ranges;
 begin
-  if p_store_id is null or p_environment is null or p_document_type_code is null then
+  if p_store_id is null or p_environment is null or p_document_type_code is null or p_provider is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -24,6 +25,7 @@ begin
     into v_row
   from public.store_numbering_ranges
   where store_id = p_store_id
+    and provider = p_provider
     and environment = p_environment
     and document_type_code = p_document_type_code
     and is_active = true
@@ -38,5 +40,5 @@ begin
 end;
 $$;
 
-revoke all on function public.fiscal_get_active_numbering_range(uuid, public.fiscal_env, text) from public;
-grant execute on function public.fiscal_get_active_numbering_range(uuid, public.fiscal_env, text) to service_role;
+revoke all on function public.fiscal_get_active_numbering_range(uuid, public.fiscal_env, text, public.fiscal_provider) from public;
+grant execute on function public.fiscal_get_active_numbering_range(uuid, public.fiscal_env, text, public.fiscal_provider) to service_role;

@@ -1,9 +1,11 @@
 -- Canonical RPC: get fiscal profile for a store (owner/admin).
 
-drop function if exists public.get_store_fiscal_profile(uuid);
+drop function if exists public.get_store_fiscal_profile(uuid, public.fiscal_env, public.fiscal_provider);
 
 create or replace function public.get_store_fiscal_profile(
-  p_store_id uuid
+  p_store_id uuid,
+  p_environment public.fiscal_env default 'sandbox',
+  p_provider public.fiscal_provider default 'factus'
 ) returns json
 language plpgsql
 security definer
@@ -29,11 +31,15 @@ begin
     into v_profile
   from public.store_fiscal_profiles sfp
   where sfp.store_id = p_store_id
+    and sfp.environment = p_environment
+    and sfp.provider = p_provider
   limit 1;
 
   if not found then
     return json_build_object(
       'store_id', p_store_id,
+      'provider', p_provider,
+      'environment', p_environment,
       'exists', false,
       'current_user_role', v_ctx ->> 'auth_actor_role',
       'current_employee_id', (v_ctx ->> 'auth_employee_id')::uuid
@@ -71,5 +77,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_store_fiscal_profile(uuid) from public;
-grant execute on function public.get_store_fiscal_profile(uuid) to authenticated, service_role;
+revoke all on function public.get_store_fiscal_profile(uuid, public.fiscal_env, public.fiscal_provider) from public;
+grant execute on function public.get_store_fiscal_profile(uuid, public.fiscal_env, public.fiscal_provider) to authenticated, service_role;

@@ -2,7 +2,7 @@
 
 create table if not exists public.store_fiscal_profiles (
   id uuid primary key default extensions.uuid_generate_v4(),
-  store_id uuid not null unique,
+  store_id uuid not null,
   provider public.fiscal_provider not null default 'factus',
   country_code text not null default 'CO',
   environment public.fiscal_env not null default 'sandbox',
@@ -25,11 +25,16 @@ create table if not exists public.store_fiscal_profiles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint store_fiscal_profiles_store_id_fkey
-    foreign key (store_id) references public.stores(id) on delete cascade
+    foreign key (store_id) references public.stores(id) on delete cascade,
+  constraint store_fiscal_profiles_store_provider_environment_key
+    unique (store_id, provider, environment)
 );
 
 create index if not exists idx_store_fiscal_profiles_store_id
   on public.store_fiscal_profiles(store_id);
+
+create index if not exists idx_store_fiscal_profiles_store_provider_environment
+  on public.store_fiscal_profiles(store_id, provider, environment);
 
 create table if not exists public.store_numbering_ranges (
   id uuid primary key default extensions.uuid_generate_v4(),
@@ -52,12 +57,12 @@ create table if not exists public.store_numbering_ranges (
   updated_at timestamptz not null default now(),
   constraint store_numbering_ranges_store_id_fkey
     foreign key (store_id) references public.stores(id) on delete cascade,
-  constraint store_numbering_ranges_store_env_range_key
-    unique (store_id, environment, factus_numbering_range_id)
+  constraint store_numbering_ranges_store_provider_env_range_key
+    unique (store_id, provider, environment, factus_numbering_range_id)
 );
 
 create index if not exists idx_store_numbering_ranges_store_doc
-  on public.store_numbering_ranges(store_id, environment, document_type_code, is_active);
+  on public.store_numbering_ranges(store_id, provider, environment, document_type_code, is_active);
 
 create table if not exists public.electronic_invoices (
   id uuid primary key default extensions.uuid_generate_v4(),
@@ -248,6 +253,7 @@ create index if not exists idx_electronic_credit_note_items_note_id
 create table if not exists public.factus_api_tokens (
   id uuid primary key default extensions.uuid_generate_v4(),
   store_id uuid not null,
+  provider public.fiscal_provider not null default 'factus',
   environment public.fiscal_env not null,
   access_token text,
   refresh_token text,
@@ -256,9 +262,38 @@ create table if not exists public.factus_api_tokens (
   updated_at timestamptz not null default now(),
   constraint factus_api_tokens_store_id_fkey
     foreign key (store_id) references public.stores(id) on delete cascade,
-  constraint factus_api_tokens_store_environment_key
-    unique (store_id, environment)
+  constraint factus_api_tokens_store_provider_environment_key
+    unique (store_id, provider, environment)
 );
+
+create index if not exists idx_factus_api_tokens_store_provider_environment
+  on public.factus_api_tokens(store_id, provider, environment);
+
+create table if not exists public.store_fiscal_credentials (
+  id uuid primary key default extensions.uuid_generate_v4(),
+  store_id uuid not null,
+  provider public.fiscal_provider not null default 'factus',
+  environment public.fiscal_env not null,
+  credential_data jsonb not null default '{}'::jsonb,
+  settings jsonb not null default '{}'::jsonb,
+  is_active boolean not null default true,
+  last_validated_at timestamptz,
+  last_error_code text,
+  last_error_message text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint store_fiscal_credentials_store_id_fkey
+    foreign key (store_id) references public.stores(id) on delete cascade,
+  constraint store_fiscal_credentials_store_provider_environment_key
+    unique (store_id, provider, environment),
+  constraint store_fiscal_credentials_credential_data_object_check
+    check (jsonb_typeof(credential_data) = 'object'),
+  constraint store_fiscal_credentials_settings_object_check
+    check (jsonb_typeof(settings) = 'object')
+);
+
+create index if not exists idx_store_fiscal_credentials_store_provider_environment
+  on public.store_fiscal_credentials(store_id, provider, environment);
 
 create table if not exists public.fe_municipalities (
   id integer primary key,

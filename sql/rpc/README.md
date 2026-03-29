@@ -42,7 +42,7 @@ Store canonical RPC function definitions exposed to clients.
 - `store/get_store_by_id.sql`: defines `public.get_store_by_id(p_store_id)` with authenticated store-user authorization (owner/admin/cashier active and accepted).
 - `store/update_store.sql`: defines `public.update_store(p_store_id, p_employee_id, ...)` using actor-context helper (owner only).
 - `store/get_plan_usage.sql`: defines `public.get_plan_usage(p_employee_id)` to return billing usage/limits/overages for the authenticated employee scope, including `usage.customers`.
-- `fiscal/fiscal_get_active_numbering_range.sql`: defines `public.fiscal_get_active_numbering_range(p_store_id, p_environment, p_document_type_code)` to resolve active Factus numbering range.
+- `fiscal/fiscal_get_active_numbering_range.sql`: defines `public.fiscal_get_active_numbering_range(p_store_id, p_environment, p_document_type_code, p_provider default 'factus')` to resolve the active numbering range for a store/provider/environment scope.
 - `fiscal/fiscal_create_invoice_draft.sql`: defines `public.fiscal_create_invoice_draft(p_store_id, p_sale_id, p_environment)` to create fiscal invoice draft and freeze line snapshots.
 - `fiscal/fiscal_mark_invoice_submitted.sql`: defines `public.fiscal_mark_invoice_submitted(p_invoice_id, p_request_payload)` to mark invoice submission.
 - `fiscal/fiscal_mark_invoice_validated.sql`: defines `public.fiscal_mark_invoice_validated(...)` to persist successful Factus invoice validation response.
@@ -51,16 +51,20 @@ Store canonical RPC function definitions exposed to clients.
 - `fiscal/fiscal_mark_credit_note_submitted.sql`: defines `public.fiscal_mark_credit_note_submitted(p_credit_note_id, p_request_payload)` to mark credit-note submission.
 - `fiscal/fiscal_mark_credit_note_validated.sql`: defines `public.fiscal_mark_credit_note_validated(...)` to persist successful credit-note validation response.
 - `fiscal/fiscal_mark_credit_note_failed.sql`: defines `public.fiscal_mark_credit_note_failed(...)` to persist credit-note submission failure.
-- `fiscal/get_store_fiscal_profile.sql`: defines `public.get_store_fiscal_profile(p_store_id)` to fetch store fiscal profile and actor context (owner/admin).
+- `fiscal/get_store_fiscal_profile.sql`: defines `public.get_store_fiscal_profile(p_store_id, p_environment default 'sandbox', p_provider default 'factus')` to fetch one store fiscal profile per environment and actor context (owner/admin).
 - `fiscal/get_public_sale_by_number_or_cufe.sql`: defines `public.get_public_sale_by_number_or_cufe(p_query)` for public invoice lookup by sale number or CUFE, returning public sale data, items, DIAN readiness flags, and public action booleans.
 - `fiscal/create_store_fiscal_profile.sql`: defines `public.create_store_fiscal_profile(...)` to create store fiscal profile (owner/admin only).
 - `fiscal/set_store_fiscal_profile_data.sql`: defines `public.set_store_fiscal_profile_data(...)` to update store fiscal profile (owner/admin only).
+- `fiscal/set_store_fiscal_credentials.sql`: defines `public.set_store_fiscal_credentials(...)` to upsert per-store/provider/environment credential payloads without returning secrets.
+- `fiscal/get_store_fiscal_credentials.sql`: defines `public.get_store_fiscal_credentials(...)` to fetch masked credential metadata for owner/admin settings flows.
+- `fiscal/clear_store_fiscal_credentials.sql`: defines `public.clear_store_fiscal_credentials(...)` to remove one credential scope and clear its token cache.
+- `fiscal/resolve_store_fiscal_provider_context.sql`: defines `public.resolve_store_fiscal_provider_context(...)` for server-only resolution of store/provider/environment fiscal credentials, profile, and token cache.
 - `fiscal/upsert_fe_municipalities.sql`: defines `public.upsert_fe_municipalities(p_rows)` to bulk upsert municipalities catalog from Factus payloads.
 - `fiscal/get_fe_municipalities.sql`: defines `public.get_fe_municipalities(p_search, p_limit, p_offset)` for paginated municipality lookups in UI.
-- `fiscal/upsert_store_numbering_ranges.sql`: defines `public.upsert_store_numbering_ranges(p_store_id, p_environment, p_ranges)` to persist numbering ranges per store/environment.
-- `fiscal/get_store_numbering_ranges.sql`: defines `public.get_store_numbering_ranges(...)` for paginated range listing by store/environment/document status.
+- `fiscal/upsert_store_numbering_ranges.sql`: defines `public.upsert_store_numbering_ranges(p_store_id, p_environment, p_ranges, p_provider default 'factus')` to persist numbering ranges per store/provider/environment.
+- `fiscal/get_store_numbering_ranges.sql`: defines `public.get_store_numbering_ranges(...)` for paginated range listing by store/provider/environment/document status.
 - `fiscal/get_electronic_invoices.sql`: defines `public.get_electronic_invoices(...)` for paginated electronic-invoice listing with status/environment filters and search by invoice/CUFE/sale/error/customer/cashier (including `sale_number`) plus sale context (employee, payment method, totals, register name, item quantity sum).
-- `fiscal/set_store_numbering_range_active.sql`: defines `public.set_store_numbering_range_active(...)` to activate one range and deactivate others for same store/environment/document type.
-- `fiscal/upsert_factus_api_token.sql`: defines `public.upsert_factus_api_token(...)` to persist Factus OAuth tokens per store/environment (service-role only).
-- `fiscal/get_factus_api_token.sql`: defines `public.get_factus_api_token(p_store_id, p_environment)` to fetch token metadata/content for backend orchestration (service-role only).
-- `fiscal/clear_factus_api_token.sql`: defines `public.clear_factus_api_token(p_store_id, p_environment)` to clear token values after revocation/errors (service-role only).
+- `fiscal/set_store_numbering_range_active.sql`: defines `public.set_store_numbering_range_active(...)` to activate one range and deactivate others for same store/provider/environment/document type.
+- `fiscal/upsert_factus_api_token.sql`: defines `public.upsert_factus_api_token(...)` to persist Factus OAuth tokens per store/provider/environment (service-role only).
+- `fiscal/get_factus_api_token.sql`: defines `public.get_factus_api_token(p_store_id, p_environment, p_provider default 'factus')` to fetch token metadata/content for backend orchestration (service-role only).
+- `fiscal/clear_factus_api_token.sql`: defines `public.clear_factus_api_token(p_store_id, p_environment, p_provider default 'factus')` to clear token values after revocation/errors (service-role only).

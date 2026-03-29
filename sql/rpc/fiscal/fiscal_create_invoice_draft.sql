@@ -52,6 +52,7 @@ begin
     into v_profile
   from public.store_fiscal_profiles
   where store_id = p_store_id
+    and provider = 'factus'
     and environment = p_environment
     and enabled = true
   limit 1;
