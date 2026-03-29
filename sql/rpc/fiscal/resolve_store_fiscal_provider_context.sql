@@ -89,16 +89,9 @@ begin
         'commercial_name', v_profile.commercial_name,
         'tax_id', v_profile.tax_id,
         'country_fiscal_data', v_profile.country_fiscal_data,
-        'nit', v_profile.nit,
-        'dv', v_profile.dv,
         'email', v_profile.email,
         'phone', v_profile.phone,
         'address', v_profile.address,
-        'municipality_id', v_profile.municipality_id,
-        'tribute_id', v_profile.tribute_id,
-        'organization_type_id', v_profile.organization_type_id,
-        'identification_document_id', v_profile.identification_document_id,
-        'responsibilities', v_profile.responsibilities,
         'settings', v_profile.settings
       )
     end,

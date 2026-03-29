@@ -125,8 +125,7 @@ begin
         nullif(ei.customer_snapshot ->> 'email', '')
       ) as customer_email,
       coalesce(
-        nullif(ei.customer_snapshot ->> 'document_number', ''),
-        nullif(ei.customer_snapshot ->> 'identification', ''),
+        nullif(ei.customer_snapshot ->> 'tax_id', ''),
         nullif(ei.customer_snapshot ->> 'document_id', '')
       ) as customer_document,
       coalesce(
@@ -177,10 +176,8 @@ begin
         or coalesce(ei.error_code, '') ilike '%' || v_search || '%'
         or coalesce(ei.error_message, '') ilike '%' || v_search || '%'
         or coalesce(ei.customer_snapshot ->> 'legal_name', '') ilike '%' || v_search || '%'
-        or coalesce(ei.customer_snapshot ->> 'names', '') ilike '%' || v_search || '%'
         or coalesce(ei.customer_snapshot ->> 'full_name', '') ilike '%' || v_search || '%'
-        or coalesce(ei.customer_snapshot ->> 'document_number', '') ilike '%' || v_search || '%'
-        or coalesce(ei.customer_snapshot ->> 'identification', '') ilike '%' || v_search || '%'
+        or coalesce(ei.customer_snapshot ->> 'tax_id', '') ilike '%' || v_search || '%'
         or coalesce(e.full_name, '') ilike '%' || v_search || '%'
       )
   )

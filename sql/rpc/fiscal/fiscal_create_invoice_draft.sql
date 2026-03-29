@@ -117,25 +117,16 @@ begin
     '10',
     jsonb_build_object(
       'id', v_customer.id,
-      'identification', coalesce(v_customer.document_number, '222222222222'),
-      'dv', v_customer.dv,
+      'country_code', coalesce(v_customer.country_code, v_profile.country_code),
+      'tax_id', coalesce(v_customer.tax_id, '222222222222'),
       'company', coalesce(v_customer.legal_name, v_customer.full_name, ''),
       'trade_name', coalesce(v_customer.trade_name, ''),
-      'names', coalesce(v_customer.legal_name, v_customer.full_name, 'Consumidor final'),
+      'legal_name', coalesce(v_customer.legal_name, v_customer.full_name, 'Consumidor final'),
+      'full_name', coalesce(v_customer.full_name, v_customer.legal_name, 'Consumidor final'),
       'address', coalesce(v_customer.address, v_profile.address, 'NA'),
       'email', coalesce(v_customer.billing_email, v_customer.email, v_profile.email, 'na@example.com'),
       'phone', coalesce(v_customer.billing_phone, v_customer.phone, v_profile.phone, '0000000000'),
-      'legal_organization_id', coalesce(v_customer.organization_type_id, 2),
-      'tribute_id', coalesce(v_customer.tribute_id, 21),
-      'identification_document_id',
-        coalesce(
-          case
-            when v_customer.document_type_code ~ '^[0-9]+$' then v_customer.document_type_code::integer
-            else null
-          end,
-          3
-        ),
-      'municipality_id', coalesce(v_customer.municipality_id, v_profile.municipality_id)
+      'country_fiscal_data', coalesce(v_customer.country_fiscal_data, '{}'::jsonb)
     ),
     jsonb_build_object(
       'store_id', v_profile.store_id,
@@ -144,16 +135,10 @@ begin
       'commercial_name', v_profile.commercial_name,
       'tax_id', v_profile.tax_id,
       'country_fiscal_data', v_profile.country_fiscal_data,
-      'nit', v_profile.nit,
-      'dv', v_profile.dv,
       'email', v_profile.email,
       'phone', v_profile.phone,
       'address', v_profile.address,
-      'municipality_id', v_profile.municipality_id,
-      'tribute_id', v_profile.tribute_id,
-      'organization_type_id', v_profile.organization_type_id,
-      'identification_document_id', v_profile.identification_document_id,
-      'responsibilities', v_profile.responsibilities
+      'settings', v_profile.settings
     ),
     jsonb_build_object(
       'subtotal', v_sale.subtotal,

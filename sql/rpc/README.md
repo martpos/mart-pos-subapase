@@ -27,10 +27,10 @@ Store canonical RPC function definitions exposed to clients.
 - `employee/set_employee_status.sql`: defines `public.set_employee_status` with actor/plan helper validation and employee-limit checks on activation.
 - `employee/set_employee_data.sql`: defines `public.set_employee_data` with actor-context validation (`p_actor_employee_id`) for employee profile updates.
 - `employee/accept_employee_invitation.sql`: defines `public.accept_employee_invitation` for invited users to accept pending invitations.
-- `customer/create_customer.sql`: defines `public.create_customer(..., p_actor_employee_id, ...fiscal_fields)` with actor-context validation, including `country_code`, `tax_id`, and `country_fiscal_data`.
+- `customer/create_customer.sql`: defines `public.create_customer(..., p_actor_employee_id, ...)` with actor-context validation, using the multi-country fiscal contract (`country_code`, `tax_id`, `country_fiscal_data`) without country-specific legacy columns.
 - `customer/get_customers.sql`: defines `public.get_customers(..., p_actor_employee_id)` with actor-context validation, including fiscal readiness plus `country_code`, `tax_id`, and `country_fiscal_data`.
-- `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_actor_employee_id)` with actor-context validation, returning country-aware fiscal fields for e-invoicing.
-- `customer/set_customer_data.sql`: defines `public.set_customer_data(..., p_actor_employee_id)` with actor-context validation, supporting country-aware fiscal customer attributes.
+- `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_actor_employee_id)` with actor-context validation, returning only the country-aware fiscal contract for e-invoicing.
+- `customer/set_customer_data.sql`: defines `public.set_customer_data(p_customer_id, p_actor_employee_id, ...)` with actor-context validation, supporting only the multi-country fiscal customer contract.
 - `customer/set_customer_status.sql`: defines `public.set_customer_status(p_customer_id, p_is_active, p_actor_employee_id)` with actor-context validation (owner/admin).
 - `sale/create_sale.sql`: defines `public.create_sale` overloads (requiring `p_employee_id`, optional `p_customer_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
 - `sale/get_sale_by_id_or_number.sql`: defines `public.get_sale_by_id_or_number(p_store_id, p_sale_id, p_sale_number, p_actor_employee_id)` to fetch a single sale detail by UUID or sale number (`invoice_id`), returning sale header, sale items, `has_electronic_invoice` boolean, and fiscal keys (`cufe`, `reference_code`, etc.) when present.
@@ -43,7 +43,7 @@ Store canonical RPC function definitions exposed to clients.
 - `store/update_store.sql`: defines `public.update_store(p_store_id, p_employee_id, ...)` using actor-context helper (owner only).
 - `store/get_plan_usage.sql`: defines `public.get_plan_usage(p_employee_id)` to return billing usage/limits/overages for the authenticated employee scope, including `usage.customers`.
 - `fiscal/fiscal_get_active_numbering_range.sql`: defines `public.fiscal_get_active_numbering_range(p_store_id, p_environment, p_document_type_code, p_provider)` to resolve the active numbering range for a store/provider/environment scope.
-- `fiscal/fiscal_create_invoice_draft.sql`: defines `public.fiscal_create_invoice_draft(p_store_id, p_sale_id, p_environment)` to create fiscal invoice draft and freeze line snapshots.
+- `fiscal/fiscal_create_invoice_draft.sql`: defines `public.fiscal_create_invoice_draft(p_store_id, p_sale_id, p_environment, p_provider)` to create fiscal invoice draft and freeze provider-neutral customer/company snapshots.
 - `fiscal/fiscal_mark_invoice_submitted.sql`: defines `public.fiscal_mark_invoice_submitted(p_invoice_id, p_request_payload)` to mark invoice submission.
 - `fiscal/fiscal_mark_invoice_validated.sql`: defines `public.fiscal_mark_invoice_validated(...)` to persist successful Factus invoice validation response.
 - `fiscal/fiscal_mark_invoice_failed.sql`: defines `public.fiscal_mark_invoice_failed(...)` to persist invoice submission failure.
@@ -53,8 +53,8 @@ Store canonical RPC function definitions exposed to clients.
 - `fiscal/fiscal_mark_credit_note_failed.sql`: defines `public.fiscal_mark_credit_note_failed(...)` to persist credit-note submission failure.
 - `fiscal/get_store_fiscal_profile.sql`: defines `public.get_store_fiscal_profile(p_store_id, p_environment, p_provider)` to fetch one store fiscal profile per environment/provider and actor context (owner/admin).
 - `fiscal/get_public_sale_by_number_or_cufe.sql`: defines `public.get_public_sale_by_number_or_cufe(p_query)` for public invoice lookup by sale number or CUFE, returning public sale data, items, DIAN readiness flags, and public action booleans.
-- `fiscal/create_store_fiscal_profile.sql`: defines `public.create_store_fiscal_profile(...)` to create a store fiscal profile with `country_code`, `tax_id`, and `country_fiscal_data` (owner/admin only).
-- `fiscal/set_store_fiscal_profile_data.sql`: defines `public.set_store_fiscal_profile_data(...)` to update a store fiscal profile and its country-specific fiscal data (owner/admin only).
+- `fiscal/create_store_fiscal_profile.sql`: defines `public.create_store_fiscal_profile(...)` to create a store fiscal profile with the multi-country core contract (`country_code`, `tax_id`, `country_fiscal_data`) plus provider/environment scope (owner/admin only).
+- `fiscal/set_store_fiscal_profile_data.sql`: defines `public.set_store_fiscal_profile_data(...)` to update a store fiscal profile and its country-specific fiscal data without country-specific legacy fields (owner/admin only).
 - `fiscal/set_store_fiscal_provider_account.sql`: defines `public.set_store_fiscal_provider_account(...)` to upsert per-store/provider/environment provider accounts without returning secrets.
 - `fiscal/get_store_fiscal_provider_account.sql`: defines `public.get_store_fiscal_provider_account(...)` to fetch masked provider-account metadata for owner/admin settings flows.
 - `fiscal/clear_store_fiscal_provider_account.sql`: defines `public.clear_store_fiscal_provider_account(...)` to remove one provider account scope and clear its token cache.

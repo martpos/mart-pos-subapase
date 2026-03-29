@@ -29,8 +29,6 @@ create or replace function public.get_customers(
   billing_email text,
   tax_id text,
   country_fiscal_data jsonb,
-  document_type_code text,
-  document_number text,
   address text,
   notes text,
   is_active boolean,
@@ -76,8 +74,6 @@ begin
     c.billing_email,
     c.tax_id,
     c.country_fiscal_data,
-    c.document_type_code,
-    c.document_number,
     c.address,
     c.notes,
     c.is_active,
@@ -97,7 +93,7 @@ begin
         or coalesce(c.billing_phone, '') ilike '%' || btrim(p_search) || '%'
         or coalesce(c.email, '') ilike '%' || btrim(p_search) || '%'
         or coalesce(c.billing_email, '') ilike '%' || btrim(p_search) || '%'
-        or coalesce(c.document_number, '') ilike '%' || btrim(p_search) || '%'
+        or coalesce(c.tax_id, '') ilike '%' || btrim(p_search) || '%'
       )
     )
   order by c.created_at desc

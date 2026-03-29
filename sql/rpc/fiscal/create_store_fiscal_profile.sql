@@ -3,51 +3,37 @@
 drop function if exists public.create_store_fiscal_profile(
   uuid,
   public.fiscal_env,
+  public.fiscal_provider,
   text,
   text,
-  text,
-  text,
-  integer,
-  integer,
-  integer,
-  integer,
   text,
   text,
   text,
   text,
   text,
   jsonb,
-  jsonb,
   boolean,
   boolean,
   boolean,
-  jsonb,
-  public.fiscal_provider
+  jsonb
 );
 
 create or replace function public.create_store_fiscal_profile(
   p_store_id uuid,
   p_environment public.fiscal_env,
+  p_provider public.fiscal_provider,
   p_country_code text,
   p_legal_name text,
   p_tax_id text,
   p_address text,
-  p_municipality_id integer default null,
-  p_tribute_id integer default null,
-  p_organization_type_id integer default null,
-  p_identification_document_id integer default null,
   p_commercial_name text default null,
-  p_dv text default null,
   p_email text default null,
   p_phone text default null,
-  p_nit text default null,
-  p_responsibilities jsonb default '[]'::jsonb,
   p_country_fiscal_data jsonb default '{}'::jsonb,
   p_enabled boolean default true,
   p_sandbox_enabled boolean default true,
   p_production_enabled boolean default false,
-  p_settings jsonb default '{}'::jsonb,
-  p_provider public.fiscal_provider default null
+  p_settings jsonb default '{}'::jsonb
 ) returns public.store_fiscal_profiles
 language plpgsql
 security definer
@@ -68,10 +54,6 @@ begin
      or btrim(p_tax_id) = ''
      or p_address is null
      or btrim(p_address) = '' then
-    raise exception 'BAD_REQUEST';
-  end if;
-
-  if p_responsibilities is not null and jsonb_typeof(p_responsibilities) <> 'array' then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -110,16 +92,9 @@ begin
     commercial_name,
     tax_id,
     country_fiscal_data,
-    nit,
-    dv,
     email,
     phone,
     address,
-    municipality_id,
-    tribute_id,
-    organization_type_id,
-    identification_document_id,
-    responsibilities,
     enabled,
     sandbox_enabled,
     production_enabled,
@@ -133,28 +108,10 @@ begin
     btrim(p_legal_name),
     nullif(btrim(p_commercial_name), ''),
     btrim(p_tax_id),
-    coalesce(
-      p_country_fiscal_data,
-      '{}'::jsonb
-    ) || jsonb_build_object(
-      'municipality_id', p_municipality_id,
-      'tribute_id', p_tribute_id,
-      'organization_type_id', p_organization_type_id,
-      'identification_document_id', p_identification_document_id,
-      'responsibilities', coalesce(p_responsibilities, '[]'::jsonb),
-      'dv', nullif(btrim(p_dv), ''),
-      'nit', nullif(btrim(p_nit), '')
-    ),
-    coalesce(nullif(btrim(p_nit), ''), btrim(p_tax_id)),
-    nullif(btrim(p_dv), ''),
+    coalesce(p_country_fiscal_data, '{}'::jsonb),
     nullif(btrim(p_email), ''),
     nullif(btrim(p_phone), ''),
     btrim(p_address),
-    p_municipality_id,
-    p_tribute_id,
-    p_organization_type_id,
-    p_identification_document_id,
-    coalesce(p_responsibilities, '[]'::jsonb),
     coalesce(p_enabled, true),
     coalesce(p_sandbox_enabled, true),
     coalesce(p_production_enabled, false),
@@ -170,49 +127,35 @@ $$;
 revoke all on function public.create_store_fiscal_profile(
   uuid,
   public.fiscal_env,
+  public.fiscal_provider,
   text,
   text,
-  text,
-  text,
-  integer,
-  integer,
-  integer,
-  integer,
   text,
   text,
   text,
   text,
   text,
   jsonb,
-  jsonb,
   boolean,
   boolean,
   boolean,
-  jsonb,
-  public.fiscal_provider
+  jsonb
 ) from public;
 
 grant execute on function public.create_store_fiscal_profile(
   uuid,
   public.fiscal_env,
+  public.fiscal_provider,
   text,
   text,
-  text,
-  text,
-  integer,
-  integer,
-  integer,
-  integer,
   text,
   text,
   text,
   text,
   text,
   jsonb,
-  jsonb,
   boolean,
   boolean,
   boolean,
-  jsonb,
-  public.fiscal_provider
+  jsonb
 ) to authenticated, service_role;
