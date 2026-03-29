@@ -54,18 +54,48 @@ jobs:
 
           if [ "$USE_DB_URL" = true ]; then
             echo "Using direct DB URL for migration deploy."
-            CMD=(supabase db push --db-url "$SUPABASE_DB_URL")
+            BASE_CMD=(supabase db push --db-url "$SUPABASE_DB_URL")
           else
             echo "Using linked project connection for migration deploy."
-            CMD=(supabase db push)
+            BASE_CMD=(supabase db push)
           fi
+
+          run_push() {
+            local include_all="$1"
+            local output_file exit_code
+            output_file="$(mktemp)"
+
+            set +e
+            if [ "$include_all" = true ]; then
+              "${BASE_CMD[@]}" --include-all 2>&1 | tee "$output_file"
+            else
+              "${BASE_CMD[@]}" 2>&1 | tee "$output_file"
+            fi
+            exit_code=${PIPESTATUS[0]}
+            set -e
+
+            DEPLOY_OUTPUT_FILE="$output_file"
+            return "$exit_code"
+          }
+
+          INCLUDE_ALL=false
 
           for attempt in 1 2 3; do
             echo "Deploy attempt ${attempt}/3"
-            if "${CMD[@]}"; then
+            if [ "$INCLUDE_ALL" = true ]; then
+              echo "Using --include-all due to migration history gap detected earlier."
+            fi
+
+            if run_push "$INCLUDE_ALL"; then
               echo "Migration deploy succeeded."
               exit 0
             fi
+
+            if [ "$INCLUDE_ALL" = false ] && grep -q "Found local migration files to be inserted before the last migration on remote database." "$DEPLOY_OUTPUT_FILE"; then
+              echo "Detected out-of-order migration history. Retrying with --include-all."
+              INCLUDE_ALL=true
+            fi
+
             if [ "$attempt" -lt 3 ]; then
               echo "Retrying in 10 seconds..."
               sleep 10
