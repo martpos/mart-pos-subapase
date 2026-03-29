@@ -118,7 +118,7 @@ drop function if exists public.create_store_fiscal_profile(
 
 create or replace function public.create_store_fiscal_profile(
   p_store_id uuid,
-  p_environment public.fiscal_env default 'sandbox',
+  p_environment public.fiscal_env,
   p_legal_name text,
   p_nit text,
   p_address text,
