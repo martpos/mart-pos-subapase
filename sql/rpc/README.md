@@ -13,10 +13,10 @@ Store canonical RPC function definitions exposed to clients.
 - `product/stock_movements.sql`: defines stock movement RPCs (`create_product_stock_in`, `create_product_stock_in_with_expiration`, `create_product_stock_out`, `create_product_stock_out_from_batch`) with actor-context validation (`p_employee_id`) and mandatory `p_environment`.
 - `product/get_stock_movements.sql`: defines `public.get_stock_movements(...)` for paginated stock movement history by store/environment with admin/owner access control.
 - `cash_register/create_cash_register.sql`: defines `public.create_cash_register` using actor context + plan usage helpers.
-- `cash_register/open_cash_session.sql`: defines `public.open_cash_session(p_cash_register_id, p_opening_cash, p_pin, p_actor_employee_id)` with actor-context validation and register PIN checks.
-- `cash_register/close_cash_session.sql`: defines `public.close_cash_session(p_session_id, p_closing_cash, p_pin, p_actor_employee_id)` with actor-context validation and register PIN checks.
-- `cash_register/get_pos_context.sql`: defines `public.get_pos_context(p_store_id, p_cash_register_id)` protected by authenticated store-context helper and includes `session.opened_at`.
-- `cash_register/get_cash_register_session.sql`: defines `public.get_cash_register_session(p_store_id, p_cash_register_id)` protected by authenticated store-context helper, returning `session_id`, `status`, and `opened_at`.
+- `cash_register/open_cash_session.sql`: defines `public.open_cash_session(p_cash_register_id, p_environment, p_opening_cash, p_pin, p_actor_employee_id)` with actor-context validation and register PIN checks.
+- `cash_register/close_cash_session.sql`: defines `public.close_cash_session(p_session_id, p_environment, p_closing_cash, p_pin, p_actor_employee_id)` with actor-context validation and register PIN checks.
+- `cash_register/get_pos_context.sql`: defines `public.get_pos_context(p_store_id, p_cash_register_id, p_environment)` protected by authenticated store-context helper and includes `session.opened_at`.
+- `cash_register/get_cash_register_session.sql`: defines `public.get_cash_register_session(p_store_id, p_cash_register_id, p_environment)` protected by authenticated store-context helper, returning `session_id`, `status`, and `opened_at`.
 - `cash_register/set_cash_register_data.sql`: defines `public.set_cash_register_data` with actor-context validation (`p_employee_id`) for cash-register data updates.
 - `cash_register/set_cash_register_status.sql`: defines `public.set_cash_register_status` using actor context + plan usage helpers.
 - `cash_register/change_cash_register_pin.sql`: defines `public.change_cash_register_pin` using actor context helper.
@@ -29,11 +29,11 @@ Store canonical RPC function definitions exposed to clients.
 - `employee/set_employee_status.sql`: defines `public.set_employee_status` with actor/plan helper validation and employee-limit checks on activation.
 - `employee/set_employee_data.sql`: defines `public.set_employee_data` with actor-context validation (`p_actor_employee_id`) for employee profile updates.
 - `employee/accept_employee_invitation.sql`: defines `public.accept_employee_invitation` for invited users to accept pending invitations.
-- `customer/create_customer.sql`: defines `public.create_customer(..., p_actor_employee_id, ...)` with actor-context validation, using the multi-country fiscal contract (`country_code`, `tax_id`, `country_fiscal_data`) without country-specific legacy columns.
-- `customer/get_customers.sql`: defines `public.get_customers(..., p_actor_employee_id)` with actor-context validation, including fiscal readiness plus `country_code`, `tax_id`, and `country_fiscal_data`.
-- `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_actor_employee_id)` with actor-context validation, returning only the country-aware fiscal contract for e-invoicing.
-- `customer/set_customer_data.sql`: defines `public.set_customer_data(p_customer_id, p_actor_employee_id, ...)` with actor-context validation, supporting only the multi-country fiscal customer contract.
-- `customer/set_customer_status.sql`: defines `public.set_customer_status(p_customer_id, p_is_active, p_actor_employee_id)` with actor-context validation (owner/admin).
+- `customer/create_customer.sql`: defines `public.create_customer(..., p_actor_employee_id, p_environment, ...)` with actor-context validation, using the multi-country fiscal contract scoped by environment.
+- `customer/get_customers.sql`: defines `public.get_customers(p_store_id, p_environment, ..., p_actor_employee_id)` with actor-context validation and environment-scoped listing.
+- `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_environment, p_actor_employee_id)` with actor-context validation and environment-scoped lookup.
+- `customer/set_customer_data.sql`: defines `public.set_customer_data(p_customer_id, p_actor_employee_id, p_environment, ...)` with actor-context validation and environment-scoped updates.
+- `customer/set_customer_status.sql`: defines `public.set_customer_status(p_customer_id, p_environment, p_is_active, p_actor_employee_id)` with actor-context validation (owner/admin).
 - `sale/create_sale.sql`: defines `public.create_sale` overloads (requiring `p_environment` plus `p_employee_id`, optional `p_customer_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
 - `sale/get_sale_by_id_or_number.sql`: defines `public.get_sale_by_id_or_number(p_store_id, p_environment, p_sale_id, p_sale_number, p_actor_employee_id)` to fetch one sale detail inside one environment.
 - `sale/get_sales_by_register.sql`: defines `public.get_sales_by_register(p_cash_register_id, p_environment, p_cash_session_id, p_invoice_id, p_limit, p_offset, p_actor_employee_id)` protected by actor-context helper (owner/admin only).

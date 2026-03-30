@@ -5,6 +5,7 @@ drop function if exists public.create_customer(
   text,
   text,
   uuid,
+  public.fiscal_env,
   text,
   text,
   text,
@@ -22,6 +23,7 @@ create or replace function public.create_customer(
   p_full_name text,
   p_phone text,
   p_actor_employee_id uuid,
+  p_environment public.fiscal_env,
   p_country_code text default 'CO',
   p_email text default null,
   p_address text default null,
@@ -42,7 +44,7 @@ declare
   v_store public.stores;
   v_new public.customers;
 begin
-  if p_store_id is null or p_actor_employee_id is null then
+  if p_store_id is null or p_actor_employee_id is null or p_environment is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -83,6 +85,7 @@ begin
   insert into public.customers (
     store_id,
     business_id,
+    environment,
     country_code,
     full_name,
     legal_name,
@@ -102,6 +105,7 @@ begin
   values (
     p_store_id,
     v_store.business_id,
+    p_environment,
     upper(coalesce(nullif(btrim(p_country_code), ''), 'CO')),
     btrim(p_full_name),
     coalesce(nullif(btrim(p_legal_name), ''), btrim(p_full_name)),
@@ -136,6 +140,7 @@ revoke all on function public.create_customer(
   text,
   text,
   uuid,
+  public.fiscal_env,
   text,
   text,
   text,
@@ -153,6 +158,7 @@ grant execute on function public.create_customer(
   text,
   text,
   uuid,
+  public.fiscal_env,
   text,
   text,
   text,

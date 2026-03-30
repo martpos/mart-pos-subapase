@@ -1,9 +1,10 @@
 -- Canonical RPC: fetch customer by id with actor-context validation.
 
-drop function if exists public.get_customer_by_id(uuid, uuid);
+drop function if exists public.get_customer_by_id(uuid, public.fiscal_env, uuid);
 
 create or replace function public.get_customer_by_id(
   p_customer_id uuid,
+  p_environment public.fiscal_env,
   p_actor_employee_id uuid
 ) returns json
 language plpgsql
@@ -14,7 +15,7 @@ declare
   v_ctx jsonb;
   v_customer public.customers;
 begin
-  if p_customer_id is null or p_actor_employee_id is null then
+  if p_customer_id is null or p_environment is null or p_actor_employee_id is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -24,6 +25,7 @@ begin
     into v_customer
   from public.customers c
   where c.id = p_customer_id
+    and c.environment = p_environment
   limit 1;
 
   if not found then
@@ -40,6 +42,7 @@ begin
     'id', v_customer.id,
     'store_id', v_customer.store_id,
     'business_id', v_customer.business_id,
+    'environment', v_customer.environment,
     'country_code', v_customer.country_code,
     'full_name', v_customer.full_name,
     'legal_name', v_customer.legal_name,
@@ -60,5 +63,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_customer_by_id(uuid, uuid) from public;
-grant execute on function public.get_customer_by_id(uuid, uuid) to authenticated, service_role;
+revoke all on function public.get_customer_by_id(uuid, public.fiscal_env, uuid) from public;
+grant execute on function public.get_customer_by_id(uuid, public.fiscal_env, uuid) to authenticated, service_role;

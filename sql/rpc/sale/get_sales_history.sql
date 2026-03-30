@@ -124,6 +124,7 @@ begin
     on cr.id = s.cash_register_id
   left join public.customers c
     on c.id = s.customer_id
+   and c.environment = p_environment
   left join public.electronic_invoices ei
     on ei.sale_id = s.id
    and ei.environment = p_environment

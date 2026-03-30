@@ -4,6 +4,7 @@ create table if not exists public.customers (
   id uuid primary key default extensions.uuid_generate_v4(),
   store_id uuid not null,
   business_id uuid not null,
+  environment public.fiscal_env not null default 'production',
   country_code text not null default 'CO',
   full_name text not null,
   phone text not null,
@@ -27,8 +28,8 @@ create table if not exists public.customers (
   constraint customers_country_fiscal_data_object_check check (
     jsonb_typeof(country_fiscal_data) = 'object'
   ),
-  constraint customers_store_phone_key unique (store_id, phone),
-  constraint customers_store_email_key unique nulls not distinct (store_id, email),
+  constraint customers_store_environment_phone_key unique (store_id, environment, phone),
+  constraint customers_store_environment_email_key unique nulls not distinct (store_id, environment, email),
   constraint customers_business_id_fkey
     foreign key (business_id) references public.business(id) on delete cascade,
   constraint customers_store_id_fkey
@@ -40,16 +41,16 @@ create table if not exists public.customers (
 );
 
 create index if not exists idx_customers_store_created_at
-  on public.customers(store_id, created_at desc);
+  on public.customers(store_id, environment, created_at desc);
 
 create index if not exists idx_customers_store_is_active
-  on public.customers(store_id, is_active);
+  on public.customers(store_id, environment, is_active);
 
 create index if not exists idx_customers_store_full_name
-  on public.customers(store_id, lower(full_name));
+  on public.customers(store_id, environment, lower(full_name));
 
 create index if not exists idx_customers_store_is_fiscal_complete
-  on public.customers(store_id, is_fiscal_complete);
+  on public.customers(store_id, environment, is_fiscal_complete);
 
 create index if not exists idx_customers_store_fiscal_name
-  on public.customers(store_id, lower(coalesce(legal_name, full_name)));
+  on public.customers(store_id, environment, lower(coalesce(legal_name, full_name)));

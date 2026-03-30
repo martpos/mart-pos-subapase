@@ -66,7 +66,9 @@ begin
   into v_sale
   from public.sales s
   left join public.employees e on e.id = s.employee_id
-  left join public.customers c on c.id = s.customer_id
+  left join public.customers c
+    on c.id = s.customer_id
+   and c.environment = p_environment
   left join public.cash_registers cr on cr.id = s.cash_register_id
   where s.store_id = p_store_id
     and s.environment = p_environment

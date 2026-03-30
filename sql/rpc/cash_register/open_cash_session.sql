@@ -1,10 +1,11 @@
 -- Canonical RPC: open cash session with mandatory actor-context validation.
 -- NOTE: migration is responsible for dropping legacy overloads.
 
-drop function if exists public.open_cash_session(uuid, numeric, text, uuid);
+drop function if exists public.open_cash_session(uuid, public.fiscal_env, numeric, text, uuid);
 
 create or replace function public.open_cash_session(
   p_cash_register_id uuid,
+  p_environment public.fiscal_env,
   p_opening_cash numeric,
   p_pin text default null,
   p_actor_employee_id uuid default null
@@ -19,7 +20,7 @@ declare
   v_actor public.employees;
   v_session uuid;
 begin
-  if p_cash_register_id is null or p_actor_employee_id is null then
+  if p_cash_register_id is null or p_environment is null or p_actor_employee_id is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -71,6 +72,7 @@ begin
     insert into public.cash_sessions (
       store_id,
       cash_register_id,
+      environment,
       opened_by_employee_id,
       opening_cash,
       status
@@ -78,6 +80,7 @@ begin
     values (
       v_register.store_id,
       p_cash_register_id,
+      p_environment,
       v_actor.id,
       coalesce(p_opening_cash, 0),
       'open'
@@ -93,5 +96,5 @@ begin
 end;
 $$;
 
-revoke all on function public.open_cash_session(uuid, numeric, text, uuid) from public;
-grant execute on function public.open_cash_session(uuid, numeric, text, uuid) to authenticated, service_role;
+revoke all on function public.open_cash_session(uuid, public.fiscal_env, numeric, text, uuid) from public;
+grant execute on function public.open_cash_session(uuid, public.fiscal_env, numeric, text, uuid) to authenticated, service_role;

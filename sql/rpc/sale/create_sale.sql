@@ -82,6 +82,7 @@ begin
     into v_sess
   from public.cash_sessions cs
   where cs.id = p_cash_session_id
+    and cs.environment = p_environment
     and cs.status = 'open'
   limit 1;
 
@@ -118,6 +119,7 @@ begin
     from public.customers c
     where c.id = p_customer_id
       and c.store_id = p_store_id
+      and c.environment = p_environment
     limit 1;
 
     if not found then

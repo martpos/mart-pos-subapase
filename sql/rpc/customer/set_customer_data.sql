@@ -3,6 +3,7 @@
 drop function if exists public.set_customer_data(
   uuid,
   uuid,
+  public.fiscal_env,
   text,
   text,
   text,
@@ -20,6 +21,7 @@ drop function if exists public.set_customer_data(
 create or replace function public.set_customer_data(
   p_customer_id uuid,
   p_actor_employee_id uuid,
+  p_environment public.fiscal_env,
   p_full_name text default null,
   p_phone text default null,
   p_country_code text default null,
@@ -42,7 +44,7 @@ declare
   v_target public.customers;
   v_updated public.customers;
 begin
-  if p_customer_id is null or p_actor_employee_id is null then
+  if p_customer_id is null or p_actor_employee_id is null or p_environment is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -52,6 +54,7 @@ begin
     into v_target
   from public.customers c
   where c.id = p_customer_id
+    and c.environment = p_environment
   limit 1;
 
   if not found then
@@ -124,6 +127,7 @@ $$;
 revoke all on function public.set_customer_data(
   uuid,
   uuid,
+  public.fiscal_env,
   text,
   text,
   text,
@@ -141,6 +145,7 @@ revoke all on function public.set_customer_data(
 grant execute on function public.set_customer_data(
   uuid,
   uuid,
+  public.fiscal_env,
   text,
   text,
   text,

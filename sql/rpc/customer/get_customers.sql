@@ -2,6 +2,7 @@
 
 drop function if exists public.get_customers(
   uuid,
+  public.fiscal_env,
   text,
   boolean,
   integer,
@@ -11,6 +12,7 @@ drop function if exists public.get_customers(
 
 create or replace function public.get_customers(
   p_store_id uuid,
+  p_environment public.fiscal_env,
   p_search text default null,
   p_is_active boolean default null,
   p_limit integer default 20,
@@ -20,6 +22,7 @@ create or replace function public.get_customers(
   id uuid,
   store_id uuid,
   business_id uuid,
+  environment public.fiscal_env,
   country_code text,
   full_name text,
   legal_name text,
@@ -44,7 +47,7 @@ as $$
 declare
   v_ctx jsonb;
 begin
-  if p_store_id is null or p_actor_employee_id is null then
+  if p_store_id is null or p_environment is null or p_actor_employee_id is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -65,6 +68,7 @@ begin
     c.id,
     c.store_id,
     c.business_id,
+    c.environment,
     c.country_code,
     c.full_name,
     c.legal_name,
@@ -83,6 +87,7 @@ begin
     count(*) over() as total_count
   from public.customers c
   where c.store_id = p_store_id
+    and c.environment = p_environment
     and (p_is_active is null or c.is_active = p_is_active)
     and (
       p_search is null
@@ -104,6 +109,7 @@ $$;
 
 revoke all on function public.get_customers(
   uuid,
+  public.fiscal_env,
   text,
   boolean,
   integer,
@@ -113,6 +119,7 @@ revoke all on function public.get_customers(
 
 grant execute on function public.get_customers(
   uuid,
+  public.fiscal_env,
   text,
   boolean,
   integer,

@@ -69,6 +69,7 @@ begin
     from public.customers c
     where c.id = v_sale.customer_id
       and c.store_id = p_store_id
+      and c.environment = p_environment
     limit 1;
   end if;
 

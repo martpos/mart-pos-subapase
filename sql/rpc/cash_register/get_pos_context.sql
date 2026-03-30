@@ -1,11 +1,12 @@
 -- Canonical RPC: get POS context with authenticated store-context validation.
 -- No role gate: any authenticated user in store context can access.
 
-drop function if exists public.get_pos_context(uuid, uuid);
+drop function if exists public.get_pos_context(uuid, uuid, public.fiscal_env);
 
 create or replace function public.get_pos_context(
   p_store_id uuid,
-  p_cash_register_id uuid
+  p_cash_register_id uuid,
+  p_environment public.fiscal_env
 ) returns json
 language plpgsql
 security definer
@@ -18,7 +19,7 @@ declare
   v_session_status text;
   v_session_opened_at timestamptz;
 begin
-  if p_store_id is null or p_cash_register_id is null then
+  if p_store_id is null or p_cash_register_id is null or p_environment is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -45,6 +46,7 @@ begin
   into v_session_id, v_session_status, v_session_opened_at
   from public.cash_sessions cs
   where cs.cash_register_id = p_cash_register_id
+    and cs.environment = p_environment
     and cs.status = 'open'
   order by cs.opened_at desc
   limit 1;
@@ -69,5 +71,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_pos_context(uuid, uuid) from public;
-grant execute on function public.get_pos_context(uuid, uuid) to authenticated, service_role;
+revoke all on function public.get_pos_context(uuid, uuid, public.fiscal_env) from public;
+grant execute on function public.get_pos_context(uuid, uuid, public.fiscal_env) to authenticated, service_role;
