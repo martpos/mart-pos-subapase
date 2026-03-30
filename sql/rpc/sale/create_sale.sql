@@ -1,10 +1,10 @@
 -- Canonical RPC: create sale with mandatory actor-context helper validation.
 -- NOTE: migration is responsible for dropping legacy overloads.
 
--- Internal implementation to keep overload wrappers thin and consistent.
 drop function if exists public.create_sale_pos(
   uuid,
   uuid,
+  public.fiscal_env,
   jsonb,
   public.payment_method,
   numeric,
@@ -14,26 +14,13 @@ drop function if exists public.create_sale_pos(
   boolean,
   numeric,
   uuid,
-  uuid
-);
-
-drop function if exists public.create_sale_pos(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  bigint,
-  numeric,
-  timestamptz,
-  boolean,
-  numeric,
   uuid
 );
 
 create or replace function public.create_sale_pos(
   p_store_id uuid,
   p_cash_session_id uuid,
+  p_environment public.fiscal_env,
   p_items jsonb,
   p_method public.payment_method,
   p_amount numeric,
@@ -78,6 +65,7 @@ declare
 begin
   if p_store_id is null
      or p_cash_session_id is null
+     or p_environment is null
      or p_method is null
      or p_amount is null
      or p_employee_id is null then
@@ -86,7 +74,6 @@ begin
 
   set local row_security = off;
 
-  -- Validates auth.uid() role (owner/admin) and employee/session context.
   v_ctx := public.require_rpc_actor_context(p_store_id, p_employee_id);
   v_plan_ctx := public.get_auth_plan_usage_context(p_store_id);
   v_actor_employee_id := (v_ctx ->> 'target_employee_id')::uuid;
@@ -164,6 +151,7 @@ begin
   insert into public.sales (
     business_id,
     store_id,
+    environment,
     cash_register_id,
     cash_session_id,
     employee_id,
@@ -186,6 +174,7 @@ begin
   values (
     v_business,
     p_store_id,
+    p_environment,
     v_sess.cash_register_id,
     p_cash_session_id,
     v_actor_employee_id,
@@ -229,6 +218,9 @@ begin
            v_has_exp
     from public.products p
     where p.id = v_pid
+      and p.store_id = p_store_id
+      and p.environment = p_environment
+      and p.is_deleted = false
     limit 1;
 
     if not found then
@@ -238,6 +230,7 @@ begin
     insert into public.sale_items (
       sale_id,
       store_id,
+      environment,
       product_id,
       employee_id,
       name,
@@ -251,6 +244,7 @@ begin
     values (
       v_sale.id,
       p_store_id,
+      p_environment,
       v_pid,
       v_actor_employee_id,
       coalesce(v_pname, v_product_name),
@@ -266,13 +260,16 @@ begin
       perform public.consume_stock_fefo(
         p_store_id,
         v_pid,
+        p_environment,
         v_qty,
-        v_sale.id
+        v_sale.id,
+        v_actor_employee_id
       );
     else
       insert into public.stock_movements (
         store_id,
         product_id,
+        environment,
         type,
         quantity,
         reason,
@@ -283,6 +280,7 @@ begin
       values (
         p_store_id,
         v_pid,
+        p_environment,
         'out',
         v_qty,
         'sale',
@@ -297,10 +295,10 @@ begin
 end;
 $$;
 
--- Overload 1
 create or replace function public.create_sale(
   p_store_id uuid,
   p_cash_session_id uuid,
+  p_environment public.fiscal_env,
   p_items jsonb,
   p_method public.payment_method,
   p_amount numeric,
@@ -314,6 +312,7 @@ begin
   return public.create_sale_pos(
     p_store_id,
     p_cash_session_id,
+    p_environment,
     p_items,
     p_method,
     p_amount,
@@ -327,10 +326,10 @@ begin
 end;
 $$;
 
--- Overload 2
 create or replace function public.create_sale(
   p_store_id uuid,
   p_cash_session_id uuid,
+  p_environment public.fiscal_env,
   p_items jsonb,
   p_method public.payment_method,
   p_amount numeric,
@@ -347,6 +346,7 @@ begin
   return public.create_sale_pos(
     p_store_id,
     p_cash_session_id,
+    p_environment,
     p_items,
     p_method,
     p_amount,
@@ -360,10 +360,10 @@ begin
 end;
 $$;
 
--- Overload 3
 create or replace function public.create_sale(
   p_store_id uuid,
   p_cash_session_id uuid,
+  p_environment public.fiscal_env,
   p_items jsonb,
   p_method public.payment_method,
   p_amount numeric,
@@ -382,6 +382,7 @@ begin
   return public.create_sale_pos(
     p_store_id,
     p_cash_session_id,
+    p_environment,
     p_items,
     p_method,
     p_amount,
@@ -395,10 +396,10 @@ begin
 end;
 $$;
 
--- Overload 4 (with customer)
 create or replace function public.create_sale(
   p_store_id uuid,
   p_cash_session_id uuid,
+  p_environment public.fiscal_env,
   p_items jsonb,
   p_method public.payment_method,
   p_amount numeric,
@@ -413,6 +414,7 @@ begin
   return public.create_sale_pos(
     p_store_id,
     p_cash_session_id,
+    p_environment,
     p_items,
     p_method,
     p_amount,
@@ -427,10 +429,10 @@ begin
 end;
 $$;
 
--- Overload 5 (with customer)
 create or replace function public.create_sale(
   p_store_id uuid,
   p_cash_session_id uuid,
+  p_environment public.fiscal_env,
   p_items jsonb,
   p_method public.payment_method,
   p_amount numeric,
@@ -448,6 +450,7 @@ begin
   return public.create_sale_pos(
     p_store_id,
     p_cash_session_id,
+    p_environment,
     p_items,
     p_method,
     p_amount,
@@ -462,10 +465,10 @@ begin
 end;
 $$;
 
--- Overload 6 (with customer)
 create or replace function public.create_sale(
   p_store_id uuid,
   p_cash_session_id uuid,
+  p_environment public.fiscal_env,
   p_items jsonb,
   p_method public.payment_method,
   p_amount numeric,
@@ -485,6 +488,7 @@ begin
   return public.create_sale_pos(
     p_store_id,
     p_cash_session_id,
+    p_environment,
     p_items,
     p_method,
     p_amount,
@@ -500,147 +504,39 @@ end;
 $$;
 
 revoke all on function public.create_sale(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  uuid
+  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, uuid
 ) from public;
-
 revoke all on function public.create_sale(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  uuid,
-  uuid
+  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, uuid, uuid
 ) from public;
-
 revoke all on function public.create_sale(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  bigint,
-  numeric,
-  timestamptz,
-  uuid,
-  uuid
+  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, uuid, uuid
 ) from public;
-
 revoke all on function public.create_sale(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  bigint,
-  numeric,
-  timestamptz,
-  boolean,
-  numeric,
-  uuid,
-  uuid
+  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, boolean, numeric, uuid, uuid
 ) from public;
-
 revoke all on function public.create_sale(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  bigint,
-  numeric,
-  timestamptz,
-  uuid
+  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, uuid
 ) from public;
-
 revoke all on function public.create_sale(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  bigint,
-  numeric,
-  timestamptz,
-  boolean,
-  numeric,
-  uuid
+  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, boolean, numeric, uuid
 ) from public;
 
 grant execute on function public.create_sale(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  uuid
+  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, uuid
 ) to authenticated, service_role;
-
 grant execute on function public.create_sale(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  uuid,
-  uuid
+  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, uuid, uuid
 ) to authenticated, service_role;
-
 grant execute on function public.create_sale(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  bigint,
-  numeric,
-  timestamptz,
-  uuid,
-  uuid
+  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, uuid, uuid
 ) to authenticated, service_role;
-
 grant execute on function public.create_sale(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  bigint,
-  numeric,
-  timestamptz,
-  boolean,
-  numeric,
-  uuid,
-  uuid
+  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, boolean, numeric, uuid, uuid
 ) to authenticated, service_role;
-
 grant execute on function public.create_sale(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  bigint,
-  numeric,
-  timestamptz,
-  uuid
+  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, uuid
 ) to authenticated, service_role;
-
 grant execute on function public.create_sale(
-  uuid,
-  uuid,
-  jsonb,
-  public.payment_method,
-  numeric,
-  bigint,
-  numeric,
-  timestamptz,
-  boolean,
-  numeric,
-  uuid
+  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, boolean, numeric, uuid
 ) to authenticated, service_role;

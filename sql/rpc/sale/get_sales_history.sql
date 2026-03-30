@@ -3,6 +3,7 @@
 
 drop function if exists public.get_sales_history(
   uuid,
+  public.fiscal_env,
   timestamptz,
   timestamptz,
   public.sale_status,
@@ -16,6 +17,7 @@ drop function if exists public.get_sales_history(
 
 create or replace function public.get_sales_history(
   p_store_id uuid,
+  p_environment public.fiscal_env,
   p_start_date timestamptz default null,
   p_end_date timestamptz default null,
   p_status public.sale_status default null,
@@ -30,6 +32,7 @@ create or replace function public.get_sales_history(
   sale_id uuid,
   sale_number bigint,
   store_id uuid,
+  environment public.fiscal_env,
   cash_register_id uuid,
   cash_register_name text,
   cash_session_id uuid,
@@ -66,6 +69,10 @@ declare
   v_ctx jsonb;
   v_search text;
 begin
+  if p_store_id is null or p_environment is null or p_actor_employee_id is null then
+    raise exception 'BAD_REQUEST';
+  end if;
+
   set local row_security = off;
 
   v_ctx := public.require_rpc_actor_context(p_store_id, p_actor_employee_id);
@@ -82,6 +89,7 @@ begin
     s.id as sale_id,
     s.invoice_id as sale_number,
     s.store_id,
+    s.environment,
     s.cash_register_id,
     cr.name as cash_register_name,
     s.cash_session_id,
@@ -118,12 +126,15 @@ begin
     on c.id = s.customer_id
   left join public.electronic_invoices ei
     on ei.sale_id = s.id
+   and ei.environment = p_environment
   left join lateral (
     select coalesce(sum(si.quantity), 0::numeric) as total_items_quantity
     from public.sale_items si
     where si.sale_id = s.id
+      and si.environment = p_environment
   ) items on true
   where s.store_id = p_store_id
+    and s.environment = p_environment
     and (p_start_date is null or s.created_at >= p_start_date)
     and (p_end_date is null or s.created_at <= p_end_date)
     and (p_sale_id is null or s.id = p_sale_id)
@@ -150,6 +161,7 @@ $$;
 
 revoke all on function public.get_sales_history(
   uuid,
+  public.fiscal_env,
   timestamptz,
   timestamptz,
   public.sale_status,
@@ -163,6 +175,7 @@ revoke all on function public.get_sales_history(
 
 grant execute on function public.get_sales_history(
   uuid,
+  public.fiscal_env,
   timestamptz,
   timestamptz,
   public.sale_status,

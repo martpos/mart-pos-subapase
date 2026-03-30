@@ -4,12 +4,14 @@ Store canonical RPC function definitions exposed to clients.
 
 ## Canonical RPCs
 - `rpc_noop.sql`: minimal test RPC.
-- `product/create_product.sql`: defines `public.create_product_secure`, protected product creation RPC requiring `p_store_id` and `p_employee_id`.
-- `product/get_store_products.sql`: defines `public.get_store_products(p_store_id, p_search, p_product_id, p_sku, p_status, p_limit, p_offset)` auth protected (owner/admin only).
-- `product/search_products.sql`: defines `public.search_products(p_store_id, p_term, p_mode)` protected by authenticated store-context helper (no role gate).
+- `product/create_product.sql`: defines `public.create_product_secure`, protected product creation RPC requiring `p_store_id`, `p_employee_id`, and `p_environment`.
+- `product/get_store_products.sql`: defines `public.get_store_products(p_store_id, p_environment, p_search, p_product_id, p_sku, p_status, p_limit, p_offset)` auth protected (owner/admin only), scoped by environment and excluding soft-deleted products.
+- `product/search_products.sql`: defines `public.search_products(p_store_id, p_environment, p_term, p_mode)` protected by authenticated store-context helper (no role gate), scoped by environment and excluding soft-deleted products.
 - `product/set_product_data.sql`: defines `public.set_product_data` with actor-context validation (`p_employee_id`) for product updates.
 - `product/set_product_active_status.sql`: defines `public.set_product_active_status` with actor-context validation (`p_employee_id`) for product status updates.
-- `product/stock_movements.sql`: defines stock movement RPCs (`create_product_stock_in`, `create_product_stock_in_with_expiration`, `create_product_stock_out`, `create_product_stock_out_from_batch`) with actor-context validation (`p_employee_id`).
+- `product/set_product_deleted_status.sql`: defines `public.set_product_deleted_status(p_product_id, p_is_deleted, p_employee_id)` for product soft-delete toggling.
+- `product/stock_movements.sql`: defines stock movement RPCs (`create_product_stock_in`, `create_product_stock_in_with_expiration`, `create_product_stock_out`, `create_product_stock_out_from_batch`) with actor-context validation (`p_employee_id`) and mandatory `p_environment`.
+- `product/get_stock_movements.sql`: defines `public.get_stock_movements(...)` for paginated stock movement history by store/environment with admin/owner access control.
 - `cash_register/create_cash_register.sql`: defines `public.create_cash_register` using actor context + plan usage helpers.
 - `cash_register/open_cash_session.sql`: defines `public.open_cash_session(p_cash_register_id, p_opening_cash, p_pin, p_actor_employee_id)` with actor-context validation and register PIN checks.
 - `cash_register/close_cash_session.sql`: defines `public.close_cash_session(p_session_id, p_closing_cash, p_pin, p_actor_employee_id)` with actor-context validation and register PIN checks.
@@ -32,12 +34,12 @@ Store canonical RPC function definitions exposed to clients.
 - `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_actor_employee_id)` with actor-context validation, returning only the country-aware fiscal contract for e-invoicing.
 - `customer/set_customer_data.sql`: defines `public.set_customer_data(p_customer_id, p_actor_employee_id, ...)` with actor-context validation, supporting only the multi-country fiscal customer contract.
 - `customer/set_customer_status.sql`: defines `public.set_customer_status(p_customer_id, p_is_active, p_actor_employee_id)` with actor-context validation (owner/admin).
-- `sale/create_sale.sql`: defines `public.create_sale` overloads (requiring `p_employee_id`, optional `p_customer_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
-- `sale/get_sale_by_id_or_number.sql`: defines `public.get_sale_by_id_or_number(p_store_id, p_sale_id, p_sale_number, p_actor_employee_id)` to fetch a single sale detail by UUID or sale number (`invoice_id`), returning sale header, sale items, `has_electronic_invoice` boolean, and fiscal keys (`cufe`, `reference_code`, etc.) when present.
-- `sale/get_sales_by_register.sql`: defines `public.get_sales_by_register(p_cash_register_id, p_cash_session_id, p_invoice_id, p_limit, p_offset, p_actor_employee_id)` protected by actor-context helper (owner/admin only).
-- `sale/get_sales_history.sql`: defines `public.get_sales_history(..., p_employee_id, p_actor_employee_id, p_limit, p_offset, p_sale_id, p_search)` ensuring `employee_name` resolves from `sales.employee_id` (sale actor), returning `sale_number` plus extended sale context (customer, session, payment, totals, flags) and fiscal summary fields (`has_electronic_invoice`, `electronic_invoice_status`, `cufe`), with actor-context owner/admin checks.
-- `sale/get_sales_trend.sql`: defines `public.get_sales_trend(p_store_id, p_range, p_employee_id)` protected by actor-context helper (owner/admin only).
-- `sale/get_monthly_sales_comparison.sql`: defines `public.get_monthly_sales_comparison(p_store_id, p_employee_id)` protected by actor-context helper (owner/admin only).
+- `sale/create_sale.sql`: defines `public.create_sale` overloads (requiring `p_environment` plus `p_employee_id`, optional `p_customer_id`) backed by `public.create_sale_pos`, using actor-context validation and monthly sales-plan limit enforcement.
+- `sale/get_sale_by_id_or_number.sql`: defines `public.get_sale_by_id_or_number(p_store_id, p_environment, p_sale_id, p_sale_number, p_actor_employee_id)` to fetch one sale detail inside one environment.
+- `sale/get_sales_by_register.sql`: defines `public.get_sales_by_register(p_cash_register_id, p_environment, p_cash_session_id, p_invoice_id, p_limit, p_offset, p_actor_employee_id)` protected by actor-context helper (owner/admin only).
+- `sale/get_sales_history.sql`: defines `public.get_sales_history(p_store_id, p_environment, ..., p_employee_id, p_actor_employee_id, p_limit, p_offset, p_sale_id, p_search)` ensuring all history queries stay within one environment.
+- `sale/get_sales_trend.sql`: defines `public.get_sales_trend(p_store_id, p_environment, p_range, p_employee_id)` protected by actor-context helper (owner/admin only).
+- `sale/get_monthly_sales_comparison.sql`: defines `public.get_monthly_sales_comparison(p_store_id, p_environment, p_employee_id)` protected by actor-context helper (owner/admin only).
 - `store/get_user_stores.sql`: defines `public.get_user_stores` with authenticated authorization for owner or any active employee role, plus employee-state checks.
 - `store/get_store_by_id.sql`: defines `public.get_store_by_id(p_store_id)` with authenticated store-user authorization (owner/admin/cashier active and accepted).
 - `store/update_store.sql`: defines `public.update_store(p_store_id, p_employee_id, ...)` using actor-context helper (owner only).
@@ -52,7 +54,7 @@ Store canonical RPC function definitions exposed to clients.
 - `fiscal/fiscal_mark_credit_note_validated.sql`: defines `public.fiscal_mark_credit_note_validated(...)` to persist successful credit-note validation response.
 - `fiscal/fiscal_mark_credit_note_failed.sql`: defines `public.fiscal_mark_credit_note_failed(...)` to persist credit-note submission failure.
 - `fiscal/get_store_fiscal_profile.sql`: defines `public.get_store_fiscal_profile(p_store_id, p_environment, p_provider)` to fetch one store fiscal profile per environment/provider and actor context (owner/admin).
-- `fiscal/get_public_sale_by_number_or_cufe.sql`: defines `public.get_public_sale_by_number_or_cufe(p_query)` for public invoice lookup by sale number or CUFE, returning public sale data, items, DIAN readiness flags, and public action booleans.
+- `fiscal/get_public_sale_by_number_or_cufe.sql`: defines `public.get_public_sale_by_number_or_cufe(p_query)` for public invoice lookup against production sales only, returning public sale data, items, DIAN readiness flags, and public action booleans.
 - `fiscal/create_store_fiscal_profile.sql`: defines `public.create_store_fiscal_profile(...)` to create a store fiscal profile with the multi-country core contract (`country_code`, `tax_id`, `country_fiscal_data`) plus provider/environment scope (owner/admin only).
 - `fiscal/set_store_fiscal_profile_data.sql`: defines `public.set_store_fiscal_profile_data(...)` to update a store fiscal profile and its country-specific fiscal data without country-specific legacy fields (owner/admin only).
 - `fiscal/set_store_fiscal_provider_account.sql`: defines `public.set_store_fiscal_provider_account(...)` to upsert per-store/provider/environment provider accounts without returning secrets.

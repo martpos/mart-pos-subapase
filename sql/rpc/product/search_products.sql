@@ -1,14 +1,16 @@
 -- Canonical RPC: search products with authenticated store-context validation.
 -- No role gate: any authenticated user in store context can search.
 
-drop function if exists public.search_products(uuid, text, text);
+drop function if exists public.search_products(uuid, public.fiscal_env, text, text);
 
 create or replace function public.search_products(
   p_store_id uuid,
+  p_environment public.fiscal_env,
   p_term text,
   p_mode text default 'search'
 ) returns table(
   id uuid,
+  environment public.fiscal_env,
   name text,
   sku text,
   price numeric,
@@ -34,7 +36,7 @@ declare
   v_term text;
   v_mode text;
 begin
-  if p_store_id is null then
+  if p_store_id is null or p_environment is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -62,6 +64,7 @@ begin
   with base_products as (
     select
       p.id,
+      p.environment,
       p.name,
       p.sku,
       p.price,
@@ -77,6 +80,8 @@ begin
     left join public.categories c
       on c.id = p.category_id
     where p.store_id = p_store_id
+      and p.environment = p_environment
+      and p.is_deleted = false
       and p.status = 'active'
       and (
         (v_mode = 'scan' and p.barcode = v_term)
@@ -99,6 +104,7 @@ begin
           from public.product_batches b
           where b.store_id = p_store_id
             and b.product_id = bp.id
+            and b.environment = p_environment
             and b.expiration_date::date >= current_date
         )
         else coalesce(si.on_hand, 0)
@@ -109,6 +115,7 @@ begin
           from public.product_batches b
           where b.store_id = p_store_id
             and b.product_id = bp.id
+            and b.environment = p_environment
             and b.expiration_date::date < current_date
             and b.quantity > 0
         )
@@ -118,9 +125,11 @@ begin
     left join public.stock_items si
       on si.product_id = bp.id
      and si.store_id = p_store_id
+     and si.environment = p_environment
   )
   select
     bp.id,
+    bp.environment,
     bp.name,
     bp.sku,
     bp.price,
@@ -141,5 +150,5 @@ begin
 end;
 $$;
 
-revoke all on function public.search_products(uuid, text, text) from public;
-grant execute on function public.search_products(uuid, text, text) to authenticated, service_role;
+revoke all on function public.search_products(uuid, public.fiscal_env, text, text) from public;
+grant execute on function public.search_products(uuid, public.fiscal_env, text, text) to authenticated, service_role;

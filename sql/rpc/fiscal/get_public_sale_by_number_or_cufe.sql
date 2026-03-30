@@ -52,9 +52,14 @@ begin
   into v_row
   from public.sales s
   left join public.customers c on c.id = s.customer_id
-  left join public.electronic_invoices ei on ei.sale_id = s.id
-  where s.invoice_id::text = v_query
-     or lower(coalesce(ei.cufe, '')) = lower(v_query)
+  left join public.electronic_invoices ei
+    on ei.sale_id = s.id
+   and ei.environment = 'production'
+  where s.environment = 'production'
+    and (
+      s.invoice_id::text = v_query
+      or lower(coalesce(ei.cufe, '')) = lower(v_query)
+    )
   order by
     case when lower(coalesce(ei.cufe, '')) = lower(v_query) then 0 else 1 end,
     s.created_at desc
@@ -106,7 +111,8 @@ begin
   into v_sale_items
   from public.sale_items si
   left join public.products p on p.id = si.product_id
-  where si.sale_id = v_row.sale_id;
+  where si.sale_id = v_row.sale_id
+    and si.environment = 'production';
 
   return json_build_object(
     'found', true,

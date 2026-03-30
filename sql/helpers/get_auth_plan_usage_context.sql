@@ -160,7 +160,8 @@ begin
     into u_products
   from public.products p
   join public.stores s on s.id = p.store_id
-  where s.business_id = v_store.business_id;
+  where s.business_id = v_store.business_id
+    and p.is_deleted = false;
 
   select count(*)
     into u_customers

@@ -52,6 +52,10 @@ begin
     raise exception 'PRODUCT_STORE_MISMATCH';
   end if;
 
+  if v_prod.is_deleted then
+    raise exception 'PRODUCT_DELETED';
+  end if;
+
   v_current_status := coalesce(v_prod.status::text, 'inactive');
   v_new_status := case when p_active then 'active'::public.product_status else 'inactive'::public.product_status end;
 

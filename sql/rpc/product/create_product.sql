@@ -4,6 +4,7 @@
 drop function if exists public.create_product_secure(
   uuid,
   uuid,
+  public.fiscal_env,
   text,
   text,
   numeric,
@@ -19,6 +20,7 @@ drop function if exists public.create_product_secure(
 create or replace function public.create_product_secure(
   p_store_id uuid,
   p_employee_id uuid,
+  p_environment public.fiscal_env,
   p_name text,
   p_sku text default null,
   p_price numeric default 0,
@@ -41,6 +43,10 @@ declare
   v_total_products int;
   v_category public.categories;
 begin
+  if p_store_id is null or p_employee_id is null or p_environment is null then
+    raise exception 'BAD_REQUEST';
+  end if;
+
   v_ctx := public.require_rpc_actor_context(p_store_id, p_employee_id);
   v_plan_ctx := public.get_auth_plan_usage_context(p_store_id);
 
@@ -96,6 +102,7 @@ begin
   insert into public.products (
     store_id,
     category_id,
+    environment,
     name,
     sku,
     barcode,
@@ -110,6 +117,7 @@ begin
   values (
     p_store_id,
     p_category_id,
+    p_environment,
     btrim(p_name),
     nullif(btrim(p_sku), ''),
     nullif(btrim(p_barcode), ''),
@@ -128,6 +136,7 @@ $$;
 revoke all on function public.create_product_secure(
   uuid,
   uuid,
+  public.fiscal_env,
   text,
   text,
   numeric,
@@ -143,6 +152,7 @@ revoke all on function public.create_product_secure(
 grant execute on function public.create_product_secure(
   uuid,
   uuid,
+  public.fiscal_env,
   text,
   text,
   numeric,

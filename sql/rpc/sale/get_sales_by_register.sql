@@ -1,10 +1,11 @@
 -- Canonical RPC: list register sales with mandatory actor-context validation.
 -- NOTE: migration is responsible for dropping legacy overloads.
 
-drop function if exists public.get_sales_by_register(uuid, uuid, bigint, integer, integer, uuid);
+drop function if exists public.get_sales_by_register(uuid, public.fiscal_env, uuid, bigint, integer, integer, uuid);
 
 create or replace function public.get_sales_by_register(
   p_cash_register_id uuid,
+  p_environment public.fiscal_env,
   p_cash_session_id uuid default null,
   p_invoice_id bigint default null,
   p_limit integer default 20,
@@ -13,6 +14,7 @@ create or replace function public.get_sales_by_register(
 ) returns table(
   id uuid,
   invoice_id bigint,
+  environment public.fiscal_env,
   sale_date timestamptz,
   grand_total numeric,
   money_received numeric,
@@ -37,7 +39,7 @@ declare
   v_ctx jsonb;
   v_register public.cash_registers;
 begin
-  if p_cash_register_id is null or p_actor_employee_id is null then
+  if p_cash_register_id is null or p_environment is null or p_actor_employee_id is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -68,6 +70,7 @@ begin
     select s.*
     from public.sales s
     where s.store_id = v_register.store_id
+      and s.environment = p_environment
       and s.cash_register_id = p_cash_register_id
       and (p_cash_session_id is null or s.cash_session_id = p_cash_session_id)
       and (p_invoice_id is null or s.invoice_id = p_invoice_id)
@@ -96,6 +99,7 @@ begin
         )
         from public.sale_items si
         where si.sale_id = f.id
+          and si.environment = p_environment
       ) as items
     from filtered f
     left join public.employees e
@@ -106,6 +110,7 @@ begin
   select
     en.id,
     en.invoice_id,
+    en.environment,
     en.sale_date,
     en.grand_total,
     en.money_received,
@@ -128,5 +133,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_sales_by_register(uuid, uuid, bigint, integer, integer, uuid) from public;
-grant execute on function public.get_sales_by_register(uuid, uuid, bigint, integer, integer, uuid) to authenticated, service_role;
+revoke all on function public.get_sales_by_register(uuid, public.fiscal_env, uuid, bigint, integer, integer, uuid) from public;
+grant execute on function public.get_sales_by_register(uuid, public.fiscal_env, uuid, bigint, integer, integer, uuid) to authenticated, service_role;

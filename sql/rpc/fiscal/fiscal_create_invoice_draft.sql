@@ -35,6 +35,7 @@ begin
   from public.sales s
   where s.id = p_sale_id
     and s.store_id = p_store_id
+    and s.environment = p_environment
   limit 1;
 
   if not found then
@@ -157,8 +158,11 @@ begin
       p.sku as product_sku,
       p.tax as product_tax
     from public.sale_items si
-    left join public.products p on p.id = si.product_id
+    left join public.products p
+      on p.id = si.product_id
+     and p.environment = p_environment
     where si.sale_id = p_sale_id
+      and si.environment = p_environment
     order by si.created_at, si.id
   loop
     v_idx := v_idx + 1;

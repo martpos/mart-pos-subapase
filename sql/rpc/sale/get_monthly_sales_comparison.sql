@@ -1,10 +1,11 @@
 -- Canonical RPC: monthly sales comparison protected by actor context.
 -- NOTE: migration is responsible for dropping legacy overloads.
 
-drop function if exists public.get_monthly_sales_comparison(uuid, uuid);
+drop function if exists public.get_monthly_sales_comparison(uuid, public.fiscal_env, uuid);
 
 create or replace function public.get_monthly_sales_comparison(
   p_store_id uuid,
+  p_environment public.fiscal_env,
   p_employee_id uuid
 ) returns json
 language plpgsql
@@ -31,6 +32,10 @@ declare
   v_products_change numeric := 0;
   v_profit_change numeric := 0;
 begin
+  if p_store_id is null or p_environment is null or p_employee_id is null then
+    raise exception 'BAD_REQUEST';
+  end if;
+
   set local row_security = off;
 
   v_ctx := public.require_rpc_actor_context(p_store_id, p_employee_id);
@@ -43,6 +48,7 @@ begin
     into v_total_sales
   from public.sales s
   where s.store_id = p_store_id
+    and s.environment = p_environment
     and s.status = 'completed'
     and s.created_at between v_current_start and v_current_end;
 
@@ -50,6 +56,7 @@ begin
     into v_prev_total_sales
   from public.sales s
   where s.store_id = p_store_id
+    and s.environment = p_environment
     and s.status = 'completed'
     and s.created_at between v_prev_start and v_prev_end;
 
@@ -58,6 +65,7 @@ begin
   from public.sale_items si
   join public.sales s on s.id = si.sale_id
   where s.store_id = p_store_id
+    and s.environment = p_environment
     and s.status = 'completed'
     and s.created_at between v_current_start and v_current_end;
 
@@ -66,6 +74,7 @@ begin
   from public.sale_items si
   join public.sales s on s.id = si.sale_id
   where s.store_id = p_store_id
+    and s.environment = p_environment
     and s.status = 'completed'
     and s.created_at between v_prev_start and v_prev_end;
 
@@ -73,9 +82,12 @@ begin
          sum(si.quantity) as total_qty
     into v_best
   from public.sale_items si
-  join public.products p on p.id = si.product_id
+  join public.products p
+    on p.id = si.product_id
+   and p.environment = p_environment
   join public.sales s on s.id = si.sale_id
   where s.store_id = p_store_id
+    and s.environment = p_environment
     and s.status = 'completed'
     and s.created_at between v_current_start and v_current_end
   group by p.name
@@ -87,6 +99,7 @@ begin
   from public.sale_items si
   join public.sales s on s.id = si.sale_id
   where s.store_id = p_store_id
+    and s.environment = p_environment
     and s.status = 'completed'
     and s.created_at between v_current_start and v_current_end;
 
@@ -95,6 +108,7 @@ begin
   from public.sale_items si
   join public.sales s on s.id = si.sale_id
   where s.store_id = p_store_id
+    and s.environment = p_environment
     and s.status = 'completed'
     and s.created_at between v_prev_start and v_prev_end;
 
@@ -132,5 +146,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_monthly_sales_comparison(uuid, uuid) from public;
-grant execute on function public.get_monthly_sales_comparison(uuid, uuid) to authenticated, service_role;
+revoke all on function public.get_monthly_sales_comparison(uuid, public.fiscal_env, uuid) from public;
+grant execute on function public.get_monthly_sales_comparison(uuid, public.fiscal_env, uuid) to authenticated, service_role;

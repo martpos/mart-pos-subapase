@@ -3,6 +3,7 @@
 drop function if exists public.create_product_stock_in(
   uuid,
   uuid,
+  public.fiscal_env,
   numeric,
   uuid,
   numeric
@@ -11,6 +12,7 @@ drop function if exists public.create_product_stock_in(
 create or replace function public.create_product_stock_in(
   p_store_id uuid,
   p_product_id uuid,
+  p_environment public.fiscal_env,
   p_qty numeric,
   p_employee_id uuid,
   p_cost numeric default null
@@ -24,7 +26,7 @@ declare
   v_prod public.products;
   v_movement_id uuid;
 begin
-  if p_store_id is null or p_product_id is null or p_employee_id is null then
+  if p_store_id is null or p_product_id is null or p_environment is null or p_employee_id is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -39,6 +41,8 @@ begin
   from public.products p
   where p.id = p_product_id
     and p.store_id = p_store_id
+    and p.environment = p_environment
+    and p.is_deleted = false
   limit 1;
 
   if not found then
@@ -53,6 +57,7 @@ begin
   insert into public.stock_movements (
     store_id,
     product_id,
+    environment,
     type,
     quantity,
     unit_cost,
@@ -62,6 +67,7 @@ begin
   values (
     p_store_id,
     p_product_id,
+    p_environment,
     'in',
     p_qty,
     p_cost,
@@ -77,6 +83,7 @@ $$;
 revoke all on function public.create_product_stock_in(
   uuid,
   uuid,
+  public.fiscal_env,
   numeric,
   uuid,
   numeric
@@ -85,6 +92,7 @@ revoke all on function public.create_product_stock_in(
 grant execute on function public.create_product_stock_in(
   uuid,
   uuid,
+  public.fiscal_env,
   numeric,
   uuid,
   numeric
@@ -93,6 +101,7 @@ grant execute on function public.create_product_stock_in(
 drop function if exists public.create_product_stock_in_with_expiration(
   uuid,
   uuid,
+  public.fiscal_env,
   numeric,
   timestamp with time zone,
   uuid,
@@ -102,6 +111,7 @@ drop function if exists public.create_product_stock_in_with_expiration(
 create or replace function public.create_product_stock_in_with_expiration(
   p_store_id uuid,
   p_product_id uuid,
+  p_environment public.fiscal_env,
   p_qty numeric,
   p_expiration_date timestamp with time zone,
   p_employee_id uuid,
@@ -117,7 +127,7 @@ declare
   v_batch_id uuid;
   v_movement_id uuid;
 begin
-  if p_store_id is null or p_product_id is null or p_employee_id is null or p_expiration_date is null then
+  if p_store_id is null or p_product_id is null or p_environment is null or p_employee_id is null or p_expiration_date is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -132,6 +142,8 @@ begin
   from public.products p
   where p.id = p_product_id
     and p.store_id = p_store_id
+    and p.environment = p_environment
+    and p.is_deleted = false
   limit 1;
 
   if not found then
@@ -146,6 +158,7 @@ begin
   insert into public.product_batches (
     store_id,
     product_id,
+    environment,
     expiration_date,
     quantity,
     created_by
@@ -153,11 +166,12 @@ begin
   values (
     p_store_id,
     p_product_id,
+    p_environment,
     p_expiration_date,
     p_qty,
     p_employee_id
   )
-  on conflict (store_id, product_id, expiration_date)
+  on conflict (store_id, product_id, environment, expiration_date)
   do update set
     quantity = public.product_batches.quantity + excluded.quantity,
     updated_at = now()
@@ -166,6 +180,7 @@ begin
   insert into public.stock_movements (
     store_id,
     product_id,
+    environment,
     batch_id,
     type,
     quantity,
@@ -178,6 +193,7 @@ begin
   values (
     p_store_id,
     p_product_id,
+    p_environment,
     v_batch_id,
     'in',
     p_qty,
@@ -196,6 +212,7 @@ $$;
 revoke all on function public.create_product_stock_in_with_expiration(
   uuid,
   uuid,
+  public.fiscal_env,
   numeric,
   timestamp with time zone,
   uuid,
@@ -205,6 +222,7 @@ revoke all on function public.create_product_stock_in_with_expiration(
 grant execute on function public.create_product_stock_in_with_expiration(
   uuid,
   uuid,
+  public.fiscal_env,
   numeric,
   timestamp with time zone,
   uuid,
@@ -214,6 +232,7 @@ grant execute on function public.create_product_stock_in_with_expiration(
 drop function if exists public.create_product_stock_out(
   uuid,
   uuid,
+  public.fiscal_env,
   numeric,
   uuid,
   text
@@ -222,6 +241,7 @@ drop function if exists public.create_product_stock_out(
 create or replace function public.create_product_stock_out(
   p_store_id uuid,
   p_product_id uuid,
+  p_environment public.fiscal_env,
   p_qty numeric,
   p_employee_id uuid,
   p_reason text default null
@@ -235,7 +255,7 @@ declare
   v_prod public.products;
   v_movement_id uuid;
 begin
-  if p_store_id is null or p_product_id is null or p_employee_id is null then
+  if p_store_id is null or p_product_id is null or p_environment is null or p_employee_id is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -250,6 +270,8 @@ begin
   from public.products p
   where p.id = p_product_id
     and p.store_id = p_store_id
+    and p.environment = p_environment
+    and p.is_deleted = false
   limit 1;
 
   if not found then
@@ -264,6 +286,7 @@ begin
   insert into public.stock_movements (
     store_id,
     product_id,
+    environment,
     type,
     quantity,
     unit_cost,
@@ -273,6 +296,7 @@ begin
   values (
     p_store_id,
     p_product_id,
+    p_environment,
     'out',
     p_qty,
     null,
@@ -288,6 +312,7 @@ $$;
 revoke all on function public.create_product_stock_out(
   uuid,
   uuid,
+  public.fiscal_env,
   numeric,
   uuid,
   text
@@ -296,6 +321,7 @@ revoke all on function public.create_product_stock_out(
 grant execute on function public.create_product_stock_out(
   uuid,
   uuid,
+  public.fiscal_env,
   numeric,
   uuid,
   text
@@ -304,6 +330,7 @@ grant execute on function public.create_product_stock_out(
 drop function if exists public.create_product_stock_out_from_batch(
   uuid,
   uuid,
+  public.fiscal_env,
   numeric,
   uuid,
   text
@@ -312,6 +339,7 @@ drop function if exists public.create_product_stock_out_from_batch(
 create or replace function public.create_product_stock_out_from_batch(
   p_store_id uuid,
   p_batch_id uuid,
+  p_environment public.fiscal_env,
   p_qty numeric,
   p_employee_id uuid,
   p_reason text default 'manual_adjust'
@@ -325,7 +353,7 @@ declare
   v_batch public.product_batches;
   v_movement_id uuid;
 begin
-  if p_store_id is null or p_batch_id is null or p_employee_id is null then
+  if p_store_id is null or p_batch_id is null or p_environment is null or p_employee_id is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -345,6 +373,7 @@ begin
   from public.product_batches pb
   where pb.id = p_batch_id
     and pb.store_id = p_store_id
+    and pb.environment = p_environment
   for update;
 
   if not found then
@@ -363,6 +392,7 @@ begin
   insert into public.stock_movements (
     store_id,
     product_id,
+    environment,
     batch_id,
     type,
     quantity,
@@ -374,6 +404,7 @@ begin
   values (
     p_store_id,
     v_batch.product_id,
+    p_environment,
     v_batch.id,
     'out',
     p_qty,
@@ -391,6 +422,7 @@ $$;
 revoke all on function public.create_product_stock_out_from_batch(
   uuid,
   uuid,
+  public.fiscal_env,
   numeric,
   uuid,
   text
@@ -399,6 +431,7 @@ revoke all on function public.create_product_stock_out_from_batch(
 grant execute on function public.create_product_stock_out_from_batch(
   uuid,
   uuid,
+  public.fiscal_env,
   numeric,
   uuid,
   text

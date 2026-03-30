@@ -1,9 +1,10 @@
 -- Canonical RPC: get sale detail by sale id or sale number (invoice_id) with actor-context validation.
 
-drop function if exists public.get_sale_by_id_or_number(uuid, uuid, bigint, uuid);
+drop function if exists public.get_sale_by_id_or_number(uuid, public.fiscal_env, uuid, bigint, uuid);
 
 create or replace function public.get_sale_by_id_or_number(
   p_store_id uuid,
+  p_environment public.fiscal_env,
   p_sale_id uuid default null,
   p_sale_number bigint default null,
   p_actor_employee_id uuid default null
@@ -19,7 +20,7 @@ declare
   v_fiscal jsonb;
   v_has_electronic_invoice boolean := false;
 begin
-  if p_store_id is null or p_actor_employee_id is null then
+  if p_store_id is null or p_environment is null or p_actor_employee_id is null then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -68,6 +69,7 @@ begin
   left join public.customers c on c.id = s.customer_id
   left join public.cash_registers cr on cr.id = s.cash_register_id
   where s.store_id = p_store_id
+    and s.environment = p_environment
     and (
       (p_sale_id is not null and s.id = p_sale_id)
       or (p_sale_number is not null and s.invoice_id = p_sale_number)
@@ -99,7 +101,8 @@ begin
   )
   into v_items
   from public.sale_items si
-  where si.sale_id = v_sale.id;
+  where si.sale_id = v_sale.id
+    and si.environment = p_environment;
 
   select jsonb_build_object(
     'electronic_invoice_id', ei.id,
@@ -113,6 +116,7 @@ begin
   into v_fiscal
   from public.electronic_invoices ei
   where ei.sale_id = v_sale.id
+    and ei.environment = p_environment
   limit 1;
   v_has_electronic_invoice := found;
 
@@ -153,5 +157,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_sale_by_id_or_number(uuid, uuid, bigint, uuid) from public;
-grant execute on function public.get_sale_by_id_or_number(uuid, uuid, bigint, uuid) to authenticated, service_role;
+revoke all on function public.get_sale_by_id_or_number(uuid, public.fiscal_env, uuid, bigint, uuid) from public;
+grant execute on function public.get_sale_by_id_or_number(uuid, public.fiscal_env, uuid, bigint, uuid) to authenticated, service_role;

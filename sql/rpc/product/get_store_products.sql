@@ -2,6 +2,7 @@
 
 drop function if exists public.get_store_products(
   uuid,
+  public.fiscal_env,
   text,
   text,
   text,
@@ -12,6 +13,7 @@ drop function if exists public.get_store_products(
 
 create or replace function public.get_store_products(
   p_store_id uuid,
+  p_environment public.fiscal_env,
   p_search text default null,
   p_product_id text default null,
   p_sku text default null,
@@ -21,6 +23,7 @@ create or replace function public.get_store_products(
 ) returns table(
   id uuid,
   store_id uuid,
+  environment public.fiscal_env,
   name text,
   sku text,
   barcode text,
@@ -46,6 +49,10 @@ as $$
 declare
   v_ctx jsonb;
 begin
+  if p_store_id is null or p_environment is null then
+    raise exception 'BAD_REQUEST';
+  end if;
+
   set local row_security = off;
 
   v_ctx := public.require_rpc_auth_store_context(p_store_id);
@@ -58,6 +65,7 @@ begin
   select
     p.id,
     p.store_id,
+    p.environment,
     p.name,
     p.sku,
     p.barcode,
@@ -81,7 +89,10 @@ begin
   left join public.stock_items si
     on si.product_id = p.id
    and si.store_id = p_store_id
+   and si.environment = p_environment
   where p.store_id = p_store_id
+    and p.environment = p_environment
+    and p.is_deleted = false
     and (p_product_id is null or p.id::text = trim(p_product_id))
     and (p_sku is null or p.sku ilike '%' || trim(p_sku) || '%')
     and (
@@ -101,6 +112,7 @@ $$;
 
 revoke all on function public.get_store_products(
   uuid,
+  public.fiscal_env,
   text,
   text,
   text,
@@ -111,6 +123,7 @@ revoke all on function public.get_store_products(
 
 grant execute on function public.get_store_products(
   uuid,
+  public.fiscal_env,
   text,
   text,
   text,

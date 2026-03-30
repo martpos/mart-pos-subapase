@@ -52,6 +52,10 @@ begin
     raise exception 'PRODUCT_NOT_FOUND';
   end if;
 
+  if v_prod.is_deleted then
+    raise exception 'PRODUCT_DELETED';
+  end if;
+
   v_ctx := public.require_rpc_actor_context(v_prod.store_id, p_employee_id);
   if coalesce(v_ctx ->> 'target_employee_role', '') not in ('owner', 'admin') then
     raise exception 'ACCESS_DENIED_EMPLOYEE_ROLE_SET_PRODUCT_DATA';
