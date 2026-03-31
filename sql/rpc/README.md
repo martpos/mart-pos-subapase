@@ -42,6 +42,7 @@ Store canonical RPC function definitions exposed to clients.
 - `sale/get_monthly_sales_comparison.sql`: defines `public.get_monthly_sales_comparison(p_store_id, p_environment, p_employee_id)` protected by actor-context helper (owner/admin only).
 - `store/get_user_stores.sql`: defines `public.get_user_stores` with authenticated authorization for owner or any active employee role, plus employee-state checks.
 - `store/get_store_by_id.sql`: defines `public.get_store_by_id(p_store_id)` with authenticated store-user authorization (owner/admin/cashier active and accepted).
+- `store/get_store_business_overview.sql`: defines `public.get_store_business_overview(p_store_id)` to return onboarding/business overview metrics for `sandbox` and `live`, plus `recommended_environment` and `can_switch_to_live`.
 - `store/update_store.sql`: defines `public.update_store(p_store_id, p_employee_id, ...)` using actor-context helper (owner only).
 - `store/get_plan_usage.sql`: defines `public.get_plan_usage(p_employee_id)` to return billing usage/limits/overages for the authenticated employee scope, including `usage.customers`.
 - `fiscal/fiscal_get_active_numbering_range.sql`: defines `public.fiscal_get_active_numbering_range(p_store_id, p_environment, p_document_type_code, p_provider)` to resolve the active numbering range for a store/provider/environment scope.
