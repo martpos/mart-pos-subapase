@@ -43,6 +43,7 @@ declare
   v_ctx jsonb;
   v_store public.stores;
   v_new public.customers;
+  v_sandbox_total_customers int;
 begin
   if p_store_id is null or p_actor_employee_id is null or p_environment is null then
     raise exception 'BAD_REQUEST';
@@ -80,6 +81,18 @@ begin
 
   if coalesce(v_ctx ->> 'target_employee_role', '') not in ('owner', 'admin', 'cashier') then
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
+  end if;
+
+  if p_environment = 'sandbox' then
+    select count(*)
+      into v_sandbox_total_customers
+    from public.customers c
+    where c.store_id = p_store_id
+      and c.environment = 'sandbox';
+
+    if coalesce(v_sandbox_total_customers, 0) >= 3 then
+      raise exception 'PLAN_LIMIT_REACHED';
+    end if;
   end if;
 
   insert into public.customers (

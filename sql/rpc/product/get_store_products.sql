@@ -7,6 +7,7 @@ drop function if exists public.get_store_products(
   text,
   text,
   public.product_status,
+  boolean,
   integer,
   integer
 );
@@ -18,6 +19,7 @@ create or replace function public.get_store_products(
   p_product_id text default null,
   p_sku text default null,
   p_status public.product_status default null,
+  p_is_deleted boolean default null,
   p_limit integer default 20,
   p_offset integer default 0
 ) returns table(
@@ -38,6 +40,7 @@ create or replace function public.get_store_products(
   category_name text,
   on_hand numeric,
   has_expiration boolean,
+  is_deleted boolean,
   created_at timestamptz,
   updated_at timestamptz,
   total_count bigint
@@ -80,6 +83,7 @@ begin
     c.name as category_name,
     coalesce(si.on_hand, 0) as on_hand,
     p.has_expiration,
+    p.is_deleted,
     p.created_at,
     p.updated_at,
     count(p.id) over() as total_count
@@ -92,7 +96,7 @@ begin
    and si.environment = p_environment
   where p.store_id = p_store_id
     and p.environment = p_environment
-    and p.is_deleted = false
+    and (p_is_deleted is null or p.is_deleted = p_is_deleted)
     and (p_product_id is null or p.id::text = trim(p_product_id))
     and (p_sku is null or p.sku ilike '%' || trim(p_sku) || '%')
     and (
@@ -117,6 +121,7 @@ revoke all on function public.get_store_products(
   text,
   text,
   public.product_status,
+  boolean,
   integer,
   integer
 ) from public;
@@ -128,6 +133,7 @@ grant execute on function public.get_store_products(
   text,
   text,
   public.product_status,
+  boolean,
   integer,
   integer
 ) to authenticated, service_role;

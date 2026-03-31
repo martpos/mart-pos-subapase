@@ -5,8 +5,8 @@ Store canonical RPC function definitions exposed to clients.
 ## Canonical RPCs
 - `rpc_noop.sql`: minimal test RPC.
 - `product/create_product.sql`: defines `public.create_product_secure`, protected product creation RPC requiring `p_store_id`, `p_employee_id`, and `p_environment`.
-- `product/get_store_products.sql`: defines `public.get_store_products(p_store_id, p_environment, p_search, p_product_id, p_sku, p_status, p_limit, p_offset)` auth protected (owner/admin only), scoped by environment and excluding soft-deleted products.
-- `product/search_products.sql`: defines `public.search_products(p_store_id, p_environment, p_term, p_mode)` protected by authenticated store-context helper (no role gate), scoped by environment and excluding soft-deleted products.
+- `product/get_store_products.sql`: defines `public.get_store_products(p_store_id, p_environment, p_search, p_product_id, p_sku, p_status, p_is_deleted, p_limit, p_offset)` auth protected (owner/admin only), scoped by environment and supporting `p_is_deleted = null` to return both soft-deleted and non-deleted products, while exposing `is_deleted` in the result.
+- `product/search_products.sql`: defines `public.search_products(p_store_id, p_environment, p_term, p_mode)` protected by authenticated store-context helper (no role gate), scoped by environment and returning `is_deleted` so POS flows can detect soft-deleted matches.
 - `product/set_product_data.sql`: defines `public.set_product_data` with actor-context validation (`p_employee_id`) for product updates.
 - `product/set_product_active_status.sql`: defines `public.set_product_active_status` with actor-context validation (`p_employee_id`) for product status updates.
 - `product/set_product_deleted_status.sql`: defines `public.set_product_deleted_status(p_product_id, p_is_deleted, p_employee_id)` for product soft-delete toggling.

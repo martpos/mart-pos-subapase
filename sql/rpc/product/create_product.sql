@@ -41,6 +41,7 @@ declare
   v_plan_ctx jsonb;
   v_max_products int;
   v_total_products int;
+  v_sandbox_total_products int;
   v_category public.categories;
 begin
   if p_store_id is null or p_employee_id is null or p_environment is null then
@@ -63,6 +64,18 @@ begin
 
   if v_max_products is not null and v_total_products >= v_max_products then
     raise exception 'PLAN_LIMIT_REACHED_PRODUCTS';
+  end if;
+
+  if p_environment = 'sandbox' then
+    select count(*)
+      into v_sandbox_total_products
+    from public.products p
+    where p.store_id = p_store_id
+      and p.environment = 'sandbox';
+
+    if coalesce(v_sandbox_total_products, 0) >= 10 then
+      raise exception 'PLAN_LIMIT_REACHED_PRODUCTS';
+    end if;
   end if;
 
   if p_name is null or btrim(p_name) = '' then
