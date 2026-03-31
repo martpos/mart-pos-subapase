@@ -2,6 +2,7 @@
 -- NOTE: migration is responsible for dropping legacy overloads.
 
 drop function if exists public.update_store(uuid, uuid, text, text, text, text, text);
+drop function if exists public.update_store(uuid, uuid, text, text, text, text, text, text);
 
 create or replace function public.update_store(
   p_store_id uuid,
@@ -10,6 +11,7 @@ create or replace function public.update_store(
   p_address text default null,
   p_phone text default null,
   p_logo_url text default null,
+  p_city text default null,
   p_currency_code text default null
 ) returns json
 language plpgsql
@@ -35,6 +37,7 @@ begin
     address = coalesce(p_address, s.address),
     phone = coalesce(p_phone, s.phone),
     logo_url = coalesce(p_logo_url, s.logo_url),
+    city = coalesce(p_city, s.city),
     currency_code = coalesce(p_currency_code, s.currency_code),
     updated_at = now()
   where s.id = p_store_id
@@ -46,6 +49,7 @@ begin
     'address', v_updated.address,
     'phone', v_updated.phone,
     'logo_url', v_updated.logo_url,
+    'city', v_updated.city,
     'currency_code', v_updated.currency_code,
     'is_active', v_updated.is_active,
     'updated_at', v_updated.updated_at
@@ -53,5 +57,5 @@ begin
 end;
 $$;
 
-revoke all on function public.update_store(uuid, uuid, text, text, text, text, text) from public;
-grant execute on function public.update_store(uuid, uuid, text, text, text, text, text) to authenticated, service_role;
+revoke all on function public.update_store(uuid, uuid, text, text, text, text, text, text) from public;
+grant execute on function public.update_store(uuid, uuid, text, text, text, text, text, text) to authenticated, service_role;
