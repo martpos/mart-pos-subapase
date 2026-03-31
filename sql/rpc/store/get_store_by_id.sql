@@ -36,6 +36,7 @@ begin
     'name', v_store.name,
     'logo_url', v_store.logo_url,
     'country', v_store.country,
+    'city', v_store.city,
     'currency_code', v_store.currency_code,
     'address', v_store.address,
     'phone', v_store.phone,
