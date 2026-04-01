@@ -51,8 +51,16 @@ set search_path = 'public', 'app', 'extensions', 'pg_temp'
 as $$
 declare
   v_ctx jsonb;
+  v_search text := nullif(btrim(p_search), '');
+  v_product_id_text text := nullif(btrim(p_product_id), '');
+  v_sku text := nullif(btrim(p_sku), '');
+  v_total_count bigint := 0;
 begin
   if p_store_id is null or p_environment is null then
+    raise exception 'BAD_REQUEST';
+  end if;
+
+  if coalesce(p_limit, 0) <= 0 or coalesce(p_offset, -1) < 0 then
     raise exception 'BAD_REQUEST';
   end if;
 
@@ -64,53 +72,149 @@ begin
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
   end if;
 
-  return query
-  select
-    p.id,
-    p.store_id,
-    p.environment,
-    p.name,
-    p.sku,
-    p.barcode,
-    p.image_url,
-    p.price,
-    p.secondary_price,
-    p.tertiary_price,
-    p.cost_price,
-    p.tax,
-    p.status,
-    p.category_id,
-    c.name as category_name,
-    coalesce(si.on_hand, 0) as on_hand,
-    p.has_expiration,
-    p.is_deleted,
-    p.created_at,
-    p.updated_at,
-    count(p.id) over() as total_count
+  if v_search is not null or v_sku is not null or v_product_id_text is not null then
+    return query
+    with page as (
+      select
+        p.id,
+        p.store_id,
+        p.environment,
+        p.name,
+        p.sku,
+        p.barcode,
+        p.image_url,
+        p.price,
+        p.secondary_price,
+        p.tertiary_price,
+        p.cost_price,
+        p.tax,
+        p.status,
+        p.category_id,
+        p.has_expiration,
+        p.is_deleted,
+        p.created_at,
+        p.updated_at,
+        count(*) over() as total_count
+      from public.products p
+      where p.store_id = p_store_id
+        and p.environment = p_environment
+        and (p_is_deleted is null or p.is_deleted = p_is_deleted)
+        and (v_product_id_text is null or p.id = v_product_id_text::uuid)
+        and (v_sku is null or p.sku ilike '%' || v_sku || '%')
+        and (
+          v_search is null
+          or (
+            (coalesce(p.name, '') || ' ' || coalesce(p.sku, '') || ' ' || coalesce(p.barcode, ''))
+              ilike '%' || v_search || '%'
+          )
+        )
+        and (p_status is null or p.status = p_status)
+      order by p.created_at desc, p.id desc
+      limit p_limit
+      offset p_offset
+    )
+    select
+      page.id,
+      page.store_id,
+      page.environment,
+      page.name,
+      page.sku,
+      page.barcode,
+      page.image_url,
+      page.price,
+      page.secondary_price,
+      page.tertiary_price,
+      page.cost_price,
+      page.tax,
+      page.status,
+      page.category_id,
+      c.name as category_name,
+      coalesce(si.on_hand, 0) as on_hand,
+      page.has_expiration,
+      page.is_deleted,
+      page.created_at,
+      page.updated_at,
+      page.total_count
+    from page
+    left join public.categories c
+      on c.id = page.category_id
+    left join public.stock_items si
+      on si.store_id = page.store_id
+     and si.environment = page.environment
+     and si.product_id = page.id
+    order by page.created_at desc, page.id desc;
+
+    return;
+  end if;
+
+  select count(*)
+    into v_total_count
   from public.products p
-  left join public.categories c
-    on c.id = p.category_id
-  left join public.stock_items si
-    on si.product_id = p.id
-   and si.store_id = p_store_id
-   and si.environment = p_environment
   where p.store_id = p_store_id
     and p.environment = p_environment
     and (p_is_deleted is null or p.is_deleted = p_is_deleted)
-    and (p_product_id is null or p.id::text = trim(p_product_id))
-    and (p_sku is null or p.sku ilike '%' || trim(p_sku) || '%')
-    and (
-      p_search is null
-      or (
-        p.name ilike '%' || trim(p_search) || '%'
-        or p.sku ilike '%' || trim(p_search) || '%'
-        or p.barcode ilike '%' || trim(p_search) || '%'
-      )
-    )
-    and (p_status is null or p.status = p_status)
-  order by p.created_at desc
-  limit p_limit
-  offset p_offset;
+    and (p_status is null or p.status = p_status);
+
+  return query
+  with page as (
+    select
+      p.id,
+      p.store_id,
+      p.environment,
+      p.name,
+      p.sku,
+      p.barcode,
+      p.image_url,
+      p.price,
+      p.secondary_price,
+      p.tertiary_price,
+      p.cost_price,
+      p.tax,
+      p.status,
+      p.category_id,
+      p.has_expiration,
+      p.is_deleted,
+      p.created_at,
+      p.updated_at
+    from public.products p
+    where p.store_id = p_store_id
+      and p.environment = p_environment
+      and (p_is_deleted is null or p.is_deleted = p_is_deleted)
+      and (p_status is null or p.status = p_status)
+    order by p.created_at desc, p.id desc
+    limit p_limit
+    offset p_offset
+  )
+  select
+    page.id,
+    page.store_id,
+    page.environment,
+    page.name,
+    page.sku,
+    page.barcode,
+    page.image_url,
+    page.price,
+    page.secondary_price,
+    page.tertiary_price,
+    page.cost_price,
+    page.tax,
+    page.status,
+    page.category_id,
+    c.name as category_name,
+    coalesce(si.on_hand, 0) as on_hand,
+    page.has_expiration,
+    page.is_deleted,
+    page.created_at,
+    page.updated_at,
+    v_total_count as total_count
+  from page
+  left join public.categories c
+    on c.id = page.category_id
+  left join public.stock_items si
+    on si.store_id = page.store_id
+   and si.environment = page.environment
+   and si.product_id = page.id
+  order by page.created_at desc, page.id desc;
 end;
 $$;
 

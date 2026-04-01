@@ -48,6 +48,42 @@ create index if not exists idx_products_store_environment_created_at
 create index if not exists idx_products_store_environment_status
   on public.products(store_id, environment, status, is_deleted);
 
+create index if not exists idx_products_store_env_not_deleted_created_id
+  on public.products(store_id, environment, created_at desc, id desc)
+  where is_deleted = false;
+
+create index if not exists idx_products_store_env_deleted_created_id
+  on public.products(store_id, environment, created_at desc, id desc)
+  where is_deleted = true;
+
+create index if not exists idx_products_store_env_status_not_deleted_created_id
+  on public.products(store_id, environment, status, created_at desc, id desc)
+  where is_deleted = false;
+
+create index if not exists idx_products_store_env_status_deleted_created_id
+  on public.products(store_id, environment, status, created_at desc, id desc)
+  where is_deleted = true;
+
+create index if not exists idx_products_search_not_deleted_trgm
+  on public.products
+  using gin (((coalesce(name, '') || ' ' || coalesce(sku, '') || ' ' || coalesce(barcode, ''))) extensions.gin_trgm_ops)
+  where is_deleted = false;
+
+create index if not exists idx_products_search_deleted_trgm
+  on public.products
+  using gin (((coalesce(name, '') || ' ' || coalesce(sku, '') || ' ' || coalesce(barcode, ''))) extensions.gin_trgm_ops)
+  where is_deleted = true;
+
+create index if not exists idx_products_sku_not_deleted_trgm
+  on public.products
+  using gin (sku extensions.gin_trgm_ops)
+  where is_deleted = false;
+
+create index if not exists idx_products_sku_deleted_trgm
+  on public.products
+  using gin (sku extensions.gin_trgm_ops)
+  where is_deleted = true;
+
 create table if not exists public.product_batches (
   id uuid primary key default extensions.uuid_generate_v4(),
   product_id uuid not null,
