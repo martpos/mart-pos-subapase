@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "scope": [
     "sql/helpers",
     "sql/rpc"
@@ -35,6 +35,7 @@
 
     { "code": "STORE_NOT_FOUND", "category": "store_product_register", "description": "Target store does not exist." },
     { "code": "STORE_INACTIVE", "category": "store_product_register", "description": "Target store exists but is inactive." },
+    { "code": "STORE_COUNTRY_REQUIRED", "category": "store_product_register", "description": "Target store exists but has no usable fiscal country configured." },
     { "code": "PRODUCT_NOT_FOUND", "category": "store_product_register", "description": "Target product does not exist for expected scope." },
     { "code": "PRODUCT_DELETED", "category": "store_product_register", "description": "Target product is soft deleted and cannot be used in active operations." },
     { "code": "PRODUCT_STORE_MISMATCH", "category": "store_product_register", "description": "Product does not belong to expected store scope." },
@@ -57,6 +58,12 @@
     { "code": "CUSTOMER_PHONE_REQUIRED", "category": "store_product_register", "description": "Customer phone is missing or empty." },
     { "code": "CUSTOMER_ALREADY_EXISTS_PHONE", "category": "store_product_register", "description": "Customer phone already exists in store scope." },
     { "code": "CUSTOMER_ALREADY_EXISTS_EMAIL", "category": "store_product_register", "description": "Customer email already exists in store scope." },
+    { "code": "INVALID_TAX_CODE", "category": "store_product_register", "description": "Tax code is missing or is not present in the tribute catalog for the store country." },
+    { "code": "UNSUPPORTED_TAX_CODE_FOR_RETAIL", "category": "store_product_register", "description": "Tax code exists but is not allowed for normal retail product flows." },
+    { "code": "INVALID_TAX_TYPE", "category": "store_product_register", "description": "Tax type is missing or not supported for product normalization." },
+    { "code": "TAX_RATE_MANUAL_REQUIRED", "category": "store_product_register", "description": "Manual tax rate is required for VAT products when no fixed rate source is configured." },
+    { "code": "INVALID_TAX_RATE", "category": "store_product_register", "description": "Manual tax rate has an invalid decimal precision." },
+    { "code": "TAX_RATE_OUT_OF_RANGE", "category": "store_product_register", "description": "Manual tax rate is outside the allowed 0 to 100 range." },
 
     { "code": "EMPLOYEE_NOT_FOUND", "category": "employee_invitation", "description": "Employee does not exist." },
     { "code": "EMPLOYEE_STORE_MISMATCH", "category": "employee_invitation", "description": "Employee does not belong to expected store scope." },

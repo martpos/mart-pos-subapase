@@ -11,10 +11,12 @@ drop function if exists public.create_product_secure(
   numeric,
   numeric,
   numeric,
-  numeric,
+  text,
+  text,
   uuid,
   text,
-  boolean
+  boolean,
+  numeric
 );
 
 create or replace function public.create_product_secure(
@@ -27,10 +29,12 @@ create or replace function public.create_product_secure(
   p_secondary_price numeric default null,
   p_tertiary_price numeric default null,
   p_cost_price numeric default null,
-  p_tax numeric default 0,
+  p_tax_code text default null,
+  p_tax_type text default null,
   p_category_id uuid default null,
   p_barcode text default null,
-  p_has_expiration boolean default false
+  p_has_expiration boolean default false,
+  p_tax_rate_manual numeric default null
 ) returns setof public.products
 language plpgsql
 security definer
@@ -43,6 +47,7 @@ declare
   v_total_products int;
   v_sandbox_total_products int;
   v_category public.categories;
+  v_product_tax record;
 begin
   if p_store_id is null or p_employee_id is null or p_environment is null then
     raise exception 'BAD_REQUEST';
@@ -83,7 +88,6 @@ begin
   end if;
 
   if coalesce(p_price, 0) < 0
-     or coalesce(p_tax, 0) < 0
      or (p_secondary_price is not null and p_secondary_price < 0)
      or (p_tertiary_price is not null and p_tertiary_price < 0)
      or (p_cost_price is not null and p_cost_price < 0)
@@ -111,6 +115,15 @@ begin
     end if;
   end if;
 
+  select *
+    into v_product_tax
+  from public.resolve_product_tax(
+    p_store_id,
+    p_tax_code,
+    p_tax_type,
+    p_tax_rate_manual
+  );
+
   return query
   insert into public.products (
     store_id,
@@ -124,6 +137,11 @@ begin
     tertiary_price,
     cost_price,
     tax,
+    tax_country,
+    tax_code,
+    tax_name,
+    tax_type,
+    tax_rate,
     has_expiration,
     status
   )
@@ -138,7 +156,12 @@ begin
     p_secondary_price,
     p_tertiary_price,
     p_cost_price,
-    coalesce(p_tax, 0),
+    v_product_tax.tax,
+    v_product_tax.tax_country,
+    v_product_tax.tax_code,
+    v_product_tax.tax_name,
+    v_product_tax.tax_type,
+    v_product_tax.tax_rate,
     coalesce(p_has_expiration, false),
     'active'
   )
@@ -156,10 +179,12 @@ revoke all on function public.create_product_secure(
   numeric,
   numeric,
   numeric,
-  numeric,
+  text,
+  text,
   uuid,
   text,
-  boolean
+  boolean,
+  numeric
 ) from public;
 
 grant execute on function public.create_product_secure(
@@ -172,8 +197,10 @@ grant execute on function public.create_product_secure(
   numeric,
   numeric,
   numeric,
-  numeric,
+  text,
+  text,
   uuid,
   text,
-  boolean
+  boolean,
+  numeric
 ) to authenticated, service_role;

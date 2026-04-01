@@ -10,6 +10,11 @@ create table if not exists public.products (
   price numeric(12,2) not null default 0,
   cost_price numeric(12,2),
   tax numeric(8,2) not null default 0,
+  tax_country text,
+  tax_code text,
+  tax_name text,
+  tax_type text,
+  tax_rate numeric(8,2),
   status public.product_status not null default 'active',
   barcode text,
   created_at timestamptz not null default now(),
@@ -23,6 +28,14 @@ create table if not exists public.products (
     check (secondary_price is null or secondary_price >= 0),
   constraint chk_tertiary_price_positive
     check (tertiary_price is null or tertiary_price >= 0),
+  constraint products_tax_country_check
+    check (tax_country is null or btrim(tax_country) <> ''),
+  constraint products_tax_code_check
+    check (tax_code is null or btrim(tax_code) <> ''),
+  constraint products_tax_type_check
+    check (tax_type is null or tax_type in ('vat', 'exempt', 'excluded')),
+  constraint products_tax_rate_range_check
+    check (tax_rate is null or (tax_rate >= 0 and tax_rate <= 100)),
   constraint products_store_id_fkey
     foreign key (store_id) references public.stores(id) on delete cascade,
   constraint products_category_id_fkey

@@ -197,3 +197,13 @@ This file tracks database-facing contract changes consumed by clients.
   - Changed: none
   - Removed: none
 - Notes: `usage` now includes `customers`, and `overages` evaluates customer limit using `entitlements.limits.customers`.
+
+- Date: 2026-03-31
+- Scope: migration / rpc / helper / products
+- Summary: normalize product tax persistence by store country and tribute catalog, adding localized tax validation for create/update flows.
+- Semantic Catalog Version: v4
+- Semantic Codes:
+  - Added: STORE_COUNTRY_REQUIRED, INVALID_TAX_CODE, UNSUPPORTED_TAX_CODE_FOR_RETAIL, INVALID_TAX_TYPE, TAX_RATE_MANUAL_REQUIRED, INVALID_TAX_RATE, TAX_RATE_OUT_OF_RANGE
+  - Changed: none
+  - Removed: none
+- Notes: `products` now persists `tax_country`, `tax_code`, `tax_name`, `tax_type`, and `tax_rate`; `products.tax` remains as compatibility alias synced from normalized rate.
