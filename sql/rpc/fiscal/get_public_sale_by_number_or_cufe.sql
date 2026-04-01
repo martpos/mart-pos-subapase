@@ -10,6 +10,7 @@ security definer
 set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
+  v_uid uuid := auth.uid();
   v_query text;
   v_row record;
   v_sale_items jsonb;
@@ -29,6 +30,7 @@ begin
     s.id as sale_id,
     s.invoice_id as sale_number,
     s.store_id,
+    s.environment as sale_environment,
     s.sale_date,
     s.created_at as sale_created_at,
     s.status as sale_status,
@@ -51,16 +53,28 @@ begin
     coalesce(ei.company_snapshot ->> 'legal_name', ei.company_snapshot ->> 'commercial_name') as company_name
   into v_row
   from public.sales s
+  join public.stores st
+    on st.id = s.store_id
+  join public.business b
+    on b.id = st.business_id
   left join public.customers c on c.id = s.customer_id
   left join public.electronic_invoices ei
     on ei.sale_id = s.id
-   and ei.environment = 'production'
-  where s.environment = 'production'
+   and ei.environment = s.environment
+  where (
+      s.environment = 'production'
+      or (
+        s.environment = 'sandbox'
+        and v_uid is not null
+        and b.auth_user_id = v_uid
+      )
+    )
     and (
       s.invoice_id::text = v_query
       or lower(coalesce(ei.cufe, '')) = lower(v_query)
     )
   order by
+    case when s.environment = 'sandbox' and v_uid is not null and b.auth_user_id = v_uid then 0 else 1 end,
     case when lower(coalesce(ei.cufe, '')) = lower(v_query) then 0 else 1 end,
     s.created_at desc
   limit 1;
@@ -112,7 +126,7 @@ begin
   from public.sale_items si
   left join public.products p on p.id = si.product_id
   where si.sale_id = v_row.sale_id
-    and si.environment = 'production';
+    and si.environment = v_row.sale_environment;
 
   return json_build_object(
     'found', true,

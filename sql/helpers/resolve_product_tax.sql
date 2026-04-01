@@ -24,6 +24,7 @@ declare
   v_tribute public.fe_tributes;
   v_tax_country text;
   v_tax_code text;
+  v_tax_name text;
   v_tax_type text;
   v_tax_rate numeric;
 begin
@@ -57,7 +58,7 @@ begin
     v_tax_code := '01';
   end if;
 
-  if v_tax_code = '' then
+  if v_tax_country = 'CO' and v_tax_code = '' then
     raise exception 'INVALID_TAX_CODE';
   end if;
 
@@ -92,22 +93,29 @@ begin
     v_tax_rate := p_tax_rate_manual;
   end if;
 
-  select *
-    into v_tribute
-  from public.fe_tributes t
-  where t.country_code = v_tax_country
-    and t.code = v_tax_code
-  limit 1;
+  if v_tax_country = 'CO' then
+    select *
+      into v_tribute
+    from public.fe_tributes t
+    where t.country_code = v_tax_country
+      and t.code = v_tax_code
+    limit 1;
 
-  if not found then
-    raise exception 'INVALID_TAX_CODE';
+    if not found then
+      raise exception 'INVALID_TAX_CODE';
+    end if;
+
+    v_tax_name := v_tribute.name;
+  else
+    v_tax_code := nullif(v_tax_code, '');
+    v_tax_name := null;
   end if;
 
   return query
   select
     v_tax_country,
     v_tax_code,
-    v_tribute.name,
+    v_tax_name,
     v_tax_type,
     v_tax_rate,
     v_tax_rate;

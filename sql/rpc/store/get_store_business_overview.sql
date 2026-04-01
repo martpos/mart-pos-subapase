@@ -55,15 +55,14 @@ begin
       max(p.created_at) as last_product_at
     from public.products p
     where p.store_id = p_store_id
-      and p.is_deleted = false
       and p.environment in ('sandbox', 'production')
     group by p.environment
   ),
   sale_stats as (
     select
       s.environment,
-      count(*) filter (where s.status = 'completed')::int as sale_count,
-      max(s.created_at) filter (where s.status = 'completed') as last_sale_at
+      count(*)::int as sale_count,
+      max(s.created_at) as last_sale_at
     from public.sales s
     where s.store_id = p_store_id
       and s.environment in ('sandbox', 'production')
@@ -72,7 +71,7 @@ begin
   customer_stats as (
     select
       c.environment,
-      count(*) filter (where c.is_active = true)::int as customer_count
+      count(*)::int as customer_count
     from public.customers c
     where c.store_id = p_store_id
       and c.environment in ('sandbox', 'production')
