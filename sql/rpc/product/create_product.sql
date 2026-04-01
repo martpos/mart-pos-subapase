@@ -46,6 +46,7 @@ declare
   v_max_products int;
   v_total_products int;
   v_sandbox_total_products int;
+  v_sandbox_products_limit int;
   v_category public.categories;
   v_product_tax record;
 begin
@@ -72,13 +73,18 @@ begin
   end if;
 
   if p_environment = 'sandbox' then
+    v_sandbox_products_limit := case
+      when coalesce(v_plan_ctx ->> 'subscription_status', 'starter') = 'active' then 500
+      else 100
+    end;
+
     select count(*)
       into v_sandbox_total_products
     from public.products p
     where p.store_id = p_store_id
       and p.environment = 'sandbox';
 
-    if coalesce(v_sandbox_total_products, 0) >= 10 then
+    if coalesce(v_sandbox_total_products, 0) >= v_sandbox_products_limit then
       raise exception 'PLAN_LIMIT_REACHED_PRODUCTS';
     end if;
   end if;
