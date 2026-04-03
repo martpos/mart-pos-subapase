@@ -54,22 +54,6 @@ begin
       from public.store_business_hours sbh
       where sbh.store_id = s.id
     ),
-    -- public products (active + visible)
-    'products', (
-      select coalesce(json_agg(
-        json_build_object(
-          'id',          p.id,
-          'name',        p.name,
-          'price',       p.price,
-          'image_url',   p.image_url,
-          'category_id', p.category_id
-        ) order by p.name
-      ), '[]'::json)
-      from public.products p
-      where p.store_id = s.id
-        and p.status = 'active'
-        and p.is_visible_public = true
-    )
   )
   into v_result
   from public.store_public_profiles spp
