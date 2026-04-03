@@ -53,7 +53,7 @@ create index idx_user_reports_status_created
 -- updated_at trigger
 create trigger set_updated_at_user_reports
   before update on public.user_reports
-  for each row execute function app.set_updated_at();
+  for each row execute function public.set_updated_at();
 
 -- rls
 alter table public.user_reports enable row level security;
