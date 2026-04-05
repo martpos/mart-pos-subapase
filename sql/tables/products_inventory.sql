@@ -23,7 +23,8 @@ create table if not exists public.products (
   secondary_price numeric(12,2),
   tertiary_price numeric(12,2),
   image_url text,
-  is_deleted boolean not null default false,
+  is_deleted          boolean not null default false,
+  is_visible_public   boolean not null default false,
   constraint chk_secondary_price_positive
     check (secondary_price is null or secondary_price >= 0),
   constraint chk_tertiary_price_positive
