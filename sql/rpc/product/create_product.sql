@@ -16,25 +16,45 @@ drop function if exists public.create_product_secure(
   uuid,
   text,
   boolean,
+  numeric,
+  boolean
+);
+
+drop function if exists public.create_product_secure(
+  uuid,
+  uuid,
+  public.fiscal_env,
+  text,
+  text,
+  numeric,
+  numeric,
+  numeric,
+  numeric,
+  text,
+  text,
+  uuid,
+  text,
+  boolean,
   numeric
 );
 
 create or replace function public.create_product_secure(
-  p_store_id uuid,
-  p_employee_id uuid,
-  p_environment public.fiscal_env,
-  p_name text,
-  p_sku text default null,
-  p_price numeric default 0,
-  p_secondary_price numeric default null,
-  p_tertiary_price numeric default null,
-  p_cost_price numeric default null,
-  p_tax_code text default null,
-  p_tax_type text default null,
-  p_category_id uuid default null,
-  p_barcode text default null,
-  p_has_expiration boolean default false,
-  p_tax_rate_manual numeric default null
+  p_store_id          uuid,
+  p_employee_id       uuid,
+  p_environment       public.fiscal_env,
+  p_name              text,
+  p_sku               text    default null,
+  p_price             numeric default 0,
+  p_secondary_price   numeric default null,
+  p_tertiary_price    numeric default null,
+  p_cost_price        numeric default null,
+  p_tax_code          text    default null,
+  p_tax_type          text    default null,
+  p_category_id       uuid    default null,
+  p_barcode           text    default null,
+  p_has_expiration    boolean default false,
+  p_tax_rate_manual   numeric default null,
+  p_is_visible_public boolean default false
 ) returns setof public.products
 language plpgsql
 security definer
@@ -149,6 +169,7 @@ begin
     tax_type,
     tax_rate,
     has_expiration,
+    is_visible_public,
     status
   )
   values (
@@ -169,6 +190,7 @@ begin
     v_product_tax.tax_type,
     v_product_tax.tax_rate,
     coalesce(p_has_expiration, false),
+    coalesce(p_is_visible_public, false),
     'active'
   )
   returning *;
@@ -176,37 +198,11 @@ end;
 $$;
 
 revoke all on function public.create_product_secure(
-  uuid,
-  uuid,
-  public.fiscal_env,
-  text,
-  text,
-  numeric,
-  numeric,
-  numeric,
-  numeric,
-  text,
-  text,
-  uuid,
-  text,
-  boolean,
-  numeric
+  uuid, uuid, public.fiscal_env, text, text, numeric, numeric,
+  numeric, numeric, text, text, uuid, text, boolean, numeric, boolean
 ) from public;
 
 grant execute on function public.create_product_secure(
-  uuid,
-  uuid,
-  public.fiscal_env,
-  text,
-  text,
-  numeric,
-  numeric,
-  numeric,
-  numeric,
-  text,
-  text,
-  uuid,
-  text,
-  boolean,
-  numeric
+  uuid, uuid, public.fiscal_env, text, text, numeric, numeric,
+  numeric, numeric, text, text, uuid, text, boolean, numeric, boolean
 ) to authenticated, service_role;
