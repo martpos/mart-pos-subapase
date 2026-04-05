@@ -43,6 +43,7 @@ create or replace function public.get_store_products_keyset(
   on_hand numeric,
   has_expiration boolean,
   is_deleted boolean,
+  is_visible_public boolean,
   created_at timestamptz,
   updated_at timestamptz,
   total_count bigint
@@ -118,6 +119,7 @@ begin
       p.category_id,
       p.has_expiration,
       p.is_deleted,
+      p.is_visible_public,
       p.created_at,
       p.updated_at
     from public.products p
@@ -160,6 +162,7 @@ begin
     coalesce(si.on_hand, 0) as on_hand,
     page.has_expiration,
     page.is_deleted,
+    page.is_visible_public,
     page.created_at,
     page.updated_at,
     v_total_count as total_count

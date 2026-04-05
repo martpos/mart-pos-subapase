@@ -24,7 +24,8 @@ create or replace function public.search_products(
   on_hand numeric,
   has_expiration boolean,
   has_expired_stock boolean,
-  is_deleted boolean
+  is_deleted boolean,
+  is_visible_public boolean
 )
 language plpgsql
 security definer
@@ -77,6 +78,7 @@ begin
       p.image_url,
       p.has_expiration,
       p.is_deleted,
+      p.is_visible_public,
       c.name as category
     from public.products p
     left join public.categories c
@@ -144,7 +146,8 @@ begin
     sc.on_hand,
     bp.has_expiration,
     sc.has_expired_stock,
-    bp.is_deleted
+    bp.is_deleted,
+    bp.is_visible_public
   from base_products bp
   join stock_calc sc
     on sc.product_id = bp.id
