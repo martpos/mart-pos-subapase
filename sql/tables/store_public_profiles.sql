@@ -24,6 +24,8 @@ create table if not exists public.store_public_profiles (
   verified_at              timestamptz,
   verification_expires_at  timestamptz,
 
+  slug_changed_at          timestamptz,
+
   created_at               timestamptz not null default now(),
   updated_at               timestamptz not null default now(),
 

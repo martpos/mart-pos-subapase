@@ -43,6 +43,15 @@ begin
     'verification_method',      spp.verification_method,
     'verified_at',              spp.verified_at,
     'verification_expires_at',  spp.verification_expires_at,
+    -- slug change control
+    'can_change_slug',          spp.slug_changed_at is null
+                                  or now() >= spp.slug_changed_at + interval '60 days',
+    'slug_next_change_at',      case
+                                  when spp.slug_changed_at is null
+                                    or now() >= spp.slug_changed_at + interval '60 days'
+                                  then null
+                                  else spp.slug_changed_at + interval '60 days'
+                                end,
     'created_at',               spp.created_at,
     'updated_at',               spp.updated_at,
     'hours', (
