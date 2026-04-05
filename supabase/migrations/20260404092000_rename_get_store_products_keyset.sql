@@ -1,63 +1,68 @@
--- Canonical RPC: keyset pagination variant for store products.
+-- Replace get_store_products (offset) and get_store_products_keyset with a single
+-- get_store_products using keyset pagination. Includes is_visible_public.
+-- Rollback guidance:
+--   Recreate previous get_store_products with offset pagination.
 
-drop function if exists public.get_store_products_keyset(
-  uuid,
-  public.fiscal_env,
-  text,
-  text,
-  text,
-  public.product_status,
-  boolean,
-  integer,
-  timestamptz,
-  uuid
+begin;
+
+-- drop old offset-based version
+drop function if exists public.get_store_products(
+  uuid, public.fiscal_env, text, text, text, public.product_status,
+  boolean, integer, integer
 );
 
-create or replace function public.get_store_products_keyset(
-  p_store_id uuid,
-  p_environment public.fiscal_env,
-  p_search text default null,
-  p_product_id text default null,
-  p_sku text default null,
-  p_status public.product_status default null,
-  p_is_deleted boolean default null,
-  p_limit integer default 20,
-  p_cursor_created_at timestamptz default null,
-  p_cursor_id uuid default null
+-- drop keyset variant (being replaced)
+drop function if exists public.get_store_products_keyset(
+  uuid, public.fiscal_env, text, text, text, public.product_status,
+  boolean, integer, timestamptz, uuid
+);
+
+-- new unified get_store_products with keyset pagination
+create or replace function public.get_store_products(
+  p_store_id          uuid,
+  p_environment       public.fiscal_env,
+  p_search            text                   default null,
+  p_product_id        text                   default null,
+  p_sku               text                   default null,
+  p_status            public.product_status  default null,
+  p_is_deleted        boolean                default null,
+  p_limit             integer                default 20,
+  p_cursor_created_at timestamptz            default null,
+  p_cursor_id         uuid                   default null
 ) returns table(
-  id uuid,
-  store_id uuid,
-  environment public.fiscal_env,
-  name text,
-  sku text,
-  barcode text,
-  image_url text,
-  price numeric,
-  secondary_price numeric,
-  tertiary_price numeric,
-  cost_price numeric,
-  tax numeric,
-  status public.product_status,
-  category_id uuid,
-  category_name text,
-  on_hand numeric,
-  has_expiration boolean,
-  is_deleted boolean,
+  id                uuid,
+  store_id          uuid,
+  environment       public.fiscal_env,
+  name              text,
+  sku               text,
+  barcode           text,
+  image_url         text,
+  price             numeric,
+  secondary_price   numeric,
+  tertiary_price    numeric,
+  cost_price        numeric,
+  tax               numeric,
+  status            public.product_status,
+  category_id       uuid,
+  category_name     text,
+  on_hand           numeric,
+  has_expiration    boolean,
+  is_deleted        boolean,
   is_visible_public boolean,
-  created_at timestamptz,
-  updated_at timestamptz,
-  total_count bigint
+  created_at        timestamptz,
+  updated_at        timestamptz,
+  total_count       bigint
 )
 language plpgsql
 security definer
 set search_path = 'public', 'app', 'extensions', 'pg_temp'
 as $$
 declare
-  v_ctx jsonb;
-  v_search text := nullif(btrim(p_search), '');
+  v_ctx             jsonb;
+  v_search          text := nullif(btrim(p_search), '');
   v_product_id_text text := nullif(btrim(p_product_id), '');
-  v_sku text := nullif(btrim(p_sku), '');
-  v_total_count bigint := 0;
+  v_sku             text := nullif(btrim(p_sku), '');
+  v_total_count     bigint := 0;
 begin
   if p_store_id is null or p_environment is null then
     raise exception 'BAD_REQUEST';
@@ -93,10 +98,8 @@ begin
     and (v_sku is null or p.sku ilike '%' || v_sku || '%')
     and (
       v_search is null
-      or (
-        (coalesce(p.name, '') || ' ' || coalesce(p.sku, '') || ' ' || coalesce(p.barcode, ''))
-          ilike '%' || v_search || '%'
-      )
+      or (coalesce(p.name, '') || ' ' || coalesce(p.sku, '') || ' ' || coalesce(p.barcode, ''))
+           ilike '%' || v_search || '%'
     )
     and (p_status is null or p.status = p_status);
 
@@ -130,10 +133,8 @@ begin
       and (v_sku is null or p.sku ilike '%' || v_sku || '%')
       and (
         v_search is null
-        or (
-          (coalesce(p.name, '') || ' ' || coalesce(p.sku, '') || ' ' || coalesce(p.barcode, ''))
-            ilike '%' || v_search || '%'
-        )
+        or (coalesce(p.name, '') || ' ' || coalesce(p.sku, '') || ' ' || coalesce(p.barcode, ''))
+             ilike '%' || v_search || '%'
       )
       and (p_status is null or p.status = p_status)
       and (
@@ -158,7 +159,7 @@ begin
     page.tax,
     page.status,
     page.category_id,
-    c.name as category_name,
+    c.name  as category_name,
     coalesce(si.on_hand, 0) as on_hand,
     page.has_expiration,
     page.is_deleted,
@@ -177,28 +178,14 @@ begin
 end;
 $$;
 
-revoke all on function public.get_store_products_keyset(
-  uuid,
-  public.fiscal_env,
-  text,
-  text,
-  text,
-  public.product_status,
-  boolean,
-  integer,
-  timestamptz,
-  uuid
+revoke all on function public.get_store_products(
+  uuid, public.fiscal_env, text, text, text, public.product_status,
+  boolean, integer, timestamptz, uuid
 ) from public;
 
-grant execute on function public.get_store_products_keyset(
-  uuid,
-  public.fiscal_env,
-  text,
-  text,
-  text,
-  public.product_status,
-  boolean,
-  integer,
-  timestamptz,
-  uuid
+grant execute on function public.get_store_products(
+  uuid, public.fiscal_env, text, text, text, public.product_status,
+  boolean, integer, timestamptz, uuid
 ) to authenticated, service_role;
+
+commit;
