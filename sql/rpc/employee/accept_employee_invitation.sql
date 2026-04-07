@@ -69,6 +69,7 @@ begin
   update public.employees e
   set auth_user_id = v_uid,
       invitation_status = 'accepted',
+      is_active = true,
       updated_at = now()
   where e.id = p_employee_id;
 

@@ -103,7 +103,7 @@ begin
     btrim(p_internal_id),
     p_pin_hash,
     'pending',
-    true,
+    false,
     null
   )
   returning id
