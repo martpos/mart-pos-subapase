@@ -5,11 +5,11 @@
 drop function if exists public.get_sales_history(
   uuid,
   public.fiscal_env,
+  uuid,
+  uuid,
   timestamptz,
   timestamptz,
   public.sale_status,
-  uuid,
-  uuid,
   int,
   int,
   uuid,
@@ -19,11 +19,11 @@ drop function if exists public.get_sales_history(
 create or replace function public.get_sales_history(
   p_store_id uuid,
   p_environment public.fiscal_env,
+  p_employee_id uuid,
+  p_actor_employee_id uuid,
   p_start_date timestamptz default null,
   p_end_date timestamptz default null,
   p_status public.sale_status default null,
-  p_employee_id uuid default null,
-  p_actor_employee_id uuid default null,
   p_limit int default 20,
   p_offset int default 0,
   p_sale_id uuid default null,
@@ -68,22 +68,37 @@ set search_path = 'public', 'app', 'extensions', 'pg_temp'
 as $$
 declare
   v_ctx jsonb;
+  v_actor public.employees;
   v_role text;
-  v_actor_id uuid;
   v_search text;
   v_limit int;
   v_offset int;
-  v_employee_filter uuid;
   v_start_date timestamptz;
 begin
-  if p_store_id is null or p_environment is null or p_actor_employee_id is null then
+  if p_store_id is null or p_environment is null or p_employee_id is null or p_actor_employee_id is null then
     raise exception 'BAD_REQUEST';
   end if;
 
   set local row_security = off;
 
-  v_ctx := public.require_rpc_actor_context(p_store_id, p_actor_employee_id);
-  v_role := coalesce(v_ctx ->> 'target_employee_role', '');
+  -- Bloquea si el auth user no es owner/admin
+  v_ctx := public.require_rpc_actor_context(p_store_id, p_employee_id);
+
+  -- Lookup manual del actor (el que entró el PIN) para determinar su rol
+  select * into v_actor
+  from public.employees e
+  where e.id = p_actor_employee_id
+    and e.store_id = p_store_id
+    and e.is_active = true
+    and e.is_fired = false
+    and coalesce(e.invitation_status::text, 'pending') = 'accepted'
+  limit 1;
+
+  if not found then
+    raise exception 'EMPLOYEE_NOT_FOUND';
+  end if;
+
+  v_role := v_actor.role::text;
 
   if v_role not in ('owner', 'admin', 'cashier') then
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
@@ -91,14 +106,11 @@ begin
 
   if v_role = 'cashier' then
     -- Cajero: solo sus propias ventas de las últimas 24h, máximo 10 recientes
-    v_actor_id := (v_ctx ->> 'target_employee_id')::uuid;
-    v_employee_filter := v_actor_id;
     v_limit := 10;
     v_offset := 0;
     v_search := null;
     v_start_date := now() - interval '24 hours';
   else
-    v_employee_filter := p_employee_id;
     v_limit := p_limit;
     v_offset := p_offset;
     v_search := nullif(btrim(p_search), '');
@@ -161,6 +173,7 @@ begin
     and (v_start_date is null or s.created_at >= v_start_date)
     and (p_end_date is null or s.created_at <= p_end_date)
     and (p_sale_id is null or s.id = p_sale_id)
+    and (v_role <> 'cashier' or s.employee_id = p_actor_employee_id)
     and (
       v_search is null
       or s.id::text ilike '%' || v_search || '%'
@@ -172,10 +185,7 @@ begin
       or coalesce(c.email, '') ilike '%' || v_search || '%'
       or coalesce(e.full_name, '') ilike '%' || v_search || '%'
     )
-    and (p_sale_id is not null or (
-      (p_status is null or s.status = p_status)
-      and (v_employee_filter is null or s.employee_id = v_employee_filter)
-    ))
+    and (p_sale_id is not null or (p_status is null or s.status = p_status))
   order by s.created_at desc
   limit v_limit
   offset v_offset;
@@ -185,11 +195,11 @@ $$;
 revoke all on function public.get_sales_history(
   uuid,
   public.fiscal_env,
+  uuid,
+  uuid,
   timestamptz,
   timestamptz,
   public.sale_status,
-  uuid,
-  uuid,
   int,
   int,
   uuid,
@@ -199,11 +209,11 @@ revoke all on function public.get_sales_history(
 grant execute on function public.get_sales_history(
   uuid,
   public.fiscal_env,
+  uuid,
+  uuid,
   timestamptz,
   timestamptz,
   public.sale_status,
-  uuid,
-  uuid,
   int,
   int,
   uuid,

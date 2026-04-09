@@ -1,4 +1,6 @@
 -- Canonical helper: validates auth actor + target POS employee context
+-- IMPORTANT: pass only authorization-context employee id (`p_employee_id`).
+-- Do NOT pass operational actor ids like `p_actor_employee_id` to this helper.
 drop function if exists public.require_rpc_actor_context(uuid, uuid);
 
 create or replace function public.require_rpc_actor_context(
