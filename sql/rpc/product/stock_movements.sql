@@ -1,4 +1,5 @@
--- Canonical RPCs: product stock movements with mandatory actor-context validation
+-- Canonical RPCs: product stock movements with mandatory actor-context validation.
+-- Cashier: allowed to add stock (stock_in) but limited to max 10 units per operation.
 
 drop function if exists public.create_product_stock_in(
   uuid,
@@ -23,6 +24,7 @@ set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
   v_ctx jsonb;
+  v_role text;
   v_prod public.products;
   v_movement_id uuid;
 begin
@@ -50,8 +52,14 @@ begin
   end if;
 
   v_ctx := public.require_rpc_actor_context(p_store_id, p_employee_id);
-  if coalesce(v_ctx ->> 'target_employee_role', '') not in ('owner', 'admin') then
+  v_role := coalesce(v_ctx ->> 'target_employee_role', '');
+
+  if v_role not in ('owner', 'admin', 'cashier') then
     raise exception 'ACCESS_DENIED_EMPLOYEE_ROLE_STOCK_IN';
+  end if;
+
+  if v_role = 'cashier' and p_qty > 10 then
+    raise exception 'CASHIER_STOCK_IN_LIMIT_EXCEEDED';
   end if;
 
   insert into public.stock_movements (
@@ -123,6 +131,7 @@ set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
   v_ctx jsonb;
+  v_role text;
   v_prod public.products;
   v_batch_id uuid;
   v_movement_id uuid;
@@ -151,8 +160,14 @@ begin
   end if;
 
   v_ctx := public.require_rpc_actor_context(p_store_id, p_employee_id);
-  if coalesce(v_ctx ->> 'target_employee_role', '') not in ('owner', 'admin') then
+  v_role := coalesce(v_ctx ->> 'target_employee_role', '');
+
+  if v_role not in ('owner', 'admin', 'cashier') then
     raise exception 'ACCESS_DENIED_EMPLOYEE_ROLE_STOCK_IN';
+  end if;
+
+  if v_role = 'cashier' and p_qty > 10 then
+    raise exception 'CASHIER_STOCK_IN_LIMIT_EXCEEDED';
   end if;
 
   insert into public.product_batches (

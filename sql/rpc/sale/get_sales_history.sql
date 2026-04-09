@@ -1,5 +1,6 @@
 -- Canonical RPC: paginated sales history.
 -- Employee display name resolves from sales.employee_id (actor of sale).
+-- Cashier: only their own sales, last 24h, max 10. Filters p_employee_id/p_search/p_limit/p_offset/p_start_date are ignored.
 
 drop function if exists public.get_sales_history(
   uuid,
@@ -67,7 +68,13 @@ set search_path = 'public', 'app', 'extensions', 'pg_temp'
 as $$
 declare
   v_ctx jsonb;
+  v_role text;
+  v_actor_id uuid;
   v_search text;
+  v_limit int;
+  v_offset int;
+  v_employee_filter uuid;
+  v_start_date timestamptz;
 begin
   if p_store_id is null or p_environment is null or p_actor_employee_id is null then
     raise exception 'BAD_REQUEST';
@@ -76,12 +83,27 @@ begin
   set local row_security = off;
 
   v_ctx := public.require_rpc_actor_context(p_store_id, p_actor_employee_id);
+  v_role := coalesce(v_ctx ->> 'target_employee_role', '');
 
-  if coalesce(v_ctx ->> 'target_employee_role', '') not in ('owner', 'admin') then
+  if v_role not in ('owner', 'admin', 'cashier') then
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
   end if;
 
-  v_search := nullif(btrim(p_search), '');
+  if v_role = 'cashier' then
+    -- Cajero: solo sus propias ventas de las últimas 24h, máximo 10 recientes
+    v_actor_id := (v_ctx ->> 'target_employee_id')::uuid;
+    v_employee_filter := v_actor_id;
+    v_limit := 10;
+    v_offset := 0;
+    v_search := null;
+    v_start_date := now() - interval '24 hours';
+  else
+    v_employee_filter := p_employee_id;
+    v_limit := p_limit;
+    v_offset := p_offset;
+    v_search := nullif(btrim(p_search), '');
+    v_start_date := p_start_date;
+  end if;
 
   return query
   select
@@ -136,7 +158,7 @@ begin
   ) items on true
   where s.store_id = p_store_id
     and s.environment = p_environment
-    and (p_start_date is null or s.created_at >= p_start_date)
+    and (v_start_date is null or s.created_at >= v_start_date)
     and (p_end_date is null or s.created_at <= p_end_date)
     and (p_sale_id is null or s.id = p_sale_id)
     and (
@@ -152,11 +174,11 @@ begin
     )
     and (p_sale_id is not null or (
       (p_status is null or s.status = p_status)
-      and (p_employee_id is null or s.employee_id = p_employee_id)
+      and (v_employee_filter is null or s.employee_id = v_employee_filter)
     ))
   order by s.created_at desc
-  limit p_limit
-  offset p_offset;
+  limit v_limit
+  offset v_offset;
 end;
 $$;
 
