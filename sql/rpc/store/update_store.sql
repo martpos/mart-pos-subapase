@@ -3,6 +3,7 @@
 
 drop function if exists public.update_store(uuid, uuid, text, text, text, text, text);
 drop function if exists public.update_store(uuid, uuid, text, text, text, text, text, text);
+drop function if exists public.update_store(uuid, uuid, text, text, text, text, text, text, text, text, numeric, numeric);
 
 create or replace function public.update_store(
   p_store_id uuid,
@@ -12,7 +13,11 @@ create or replace function public.update_store(
   p_phone text default null,
   p_logo_url text default null,
   p_city text default null,
-  p_currency_code text default null
+  p_timezone text default null,
+  p_locale text default null,
+  p_postal_code text default null,
+  p_latitude numeric default null,
+  p_longitude numeric default null
 ) returns json
 language plpgsql
 security definer
@@ -38,7 +43,11 @@ begin
     phone = coalesce(p_phone, s.phone),
     logo_url = coalesce(p_logo_url, s.logo_url),
     city = coalesce(p_city, s.city),
-    currency_code = coalesce(p_currency_code, s.currency_code),
+    timezone = coalesce(nullif(btrim(p_timezone), ''), s.timezone),
+    locale = coalesce(nullif(btrim(p_locale), ''), s.locale),
+    postal_code = coalesce(p_postal_code, s.postal_code),
+    latitude = coalesce(p_latitude, s.latitude),
+    longitude = coalesce(p_longitude, s.longitude),
     updated_at = now()
   where s.id = p_store_id
   returning * into v_updated;
@@ -50,12 +59,16 @@ begin
     'phone', v_updated.phone,
     'logo_url', v_updated.logo_url,
     'city', v_updated.city,
-    'currency_code', v_updated.currency_code,
+    'timezone', v_updated.timezone,
+    'locale', v_updated.locale,
+    'postal_code', v_updated.postal_code,
+    'latitude', v_updated.latitude,
+    'longitude', v_updated.longitude,
     'is_active', v_updated.is_active,
     'updated_at', v_updated.updated_at
   );
 end;
 $$;
 
-revoke all on function public.update_store(uuid, uuid, text, text, text, text, text, text) from public;
-grant execute on function public.update_store(uuid, uuid, text, text, text, text, text, text) to authenticated, service_role;
+revoke all on function public.update_store(uuid, uuid, text, text, text, text, text, text, text, text, numeric, numeric) from public;
+grant execute on function public.update_store(uuid, uuid, text, text, text, text, text, text, text, text, numeric, numeric) to authenticated, service_role;
