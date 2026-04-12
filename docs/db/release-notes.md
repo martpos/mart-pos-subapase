@@ -16,6 +16,28 @@ This file tracks database-facing contract changes consumed by clients.
 
 ## 2026-03-02
 
+## 2026-04-11
+
+- Date: 2026-04-11
+- Scope: migration / rpc / store
+- Summary: replace legacy `create_business` canonical onboarding RPC with `create_business_account` and extend it with store locale/location parameters.
+- Semantic Catalog Version: v4
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: canonical onboarding path is now `public.create_business_account`; `public.create_business` was removed from canonical SQL and dropped by migration because it depended on the legacy `plans/subscriptions` flow.
+
+- Date: 2026-04-11
+- Scope: migration / rpc / sales
+- Summary: persist `sales.sale_timezone` as a store-timezone snapshot at sale creation and expose it in sale-returning RPCs.
+- Semantic Catalog Version: v4
+- Semantic Codes:
+  - Added: none
+  - Changed: none
+  - Removed: none
+- Notes: new sales snapshot field is backfilled from current `stores.timezone` for existing rows; `create_sale_pos` now stores `sale_timezone`, sale detail/history/register/public/fiscal listing RPCs now return it, and legacy `create_sale` overloads were dropped.
+
 - Date: 2026-03-02
 - Scope: docs / ci
 - Summary: enforce semantic code catalog consistency in CI and formalize release-note version tracking.

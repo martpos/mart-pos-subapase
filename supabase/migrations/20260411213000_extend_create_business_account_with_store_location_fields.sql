@@ -1,6 +1,18 @@
--- Canonical RPC: create business + primary store + owner employee + main register.
+drop function if exists public.create_business_account(
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  boolean,
+  text
+);
 
-drop function if exists public.create_business(
+drop function if exists public.create_business_account(
   text,
   text,
   text,
@@ -21,7 +33,7 @@ drop function if exists public.create_business(
   numeric
 );
 
-create or replace function public.create_business(
+create or replace function public.create_business_account(
   p_store_name text default 'Sucursal Principal',
   p_register_name text default 'Caja Principal',
   p_employee_name text default 'Owner',
@@ -54,21 +66,23 @@ declare
   v_register_id uuid;
   v_exists_employee boolean;
   v_exists_business boolean;
-  v_free_plan_id uuid;
-  v_subscription_id uuid;
   v_generated_internal_id text;
   v_timezone text := coalesce(nullif(btrim(p_timezone), ''), 'UTC');
   v_locale text := coalesce(nullif(btrim(p_locale), ''), 'en-US');
 begin
   if v_uid is null then
-    raise exception 'AUTH_NOT_AUTHENTICATED';
+    raise exception 'ERROR_AUTH_NOT_AUTHENTICATED';
   end if;
 
   set local row_security = off;
 
   loop
     v_generated_internal_id := (floor(random() * 9000000000) + 1000000000)::text;
-    exit when not exists (select 1 from employees where internal_id = v_generated_internal_id);
+    exit when not exists (
+      select 1
+      from employees
+      where internal_id = v_generated_internal_id
+    );
   end loop;
 
   select email into v_email
@@ -76,21 +90,25 @@ begin
   where id = v_uid;
 
   if v_email is null then
-    raise exception 'AUTH_EMAIL_NOT_FOUND';
+    raise exception 'ERROR_AUTH_EMAIL_NOT_FOUND';
   end if;
 
   select exists(select 1 from business where auth_user_id = v_uid)
   into v_exists_business;
 
   if v_exists_business then
-    raise exception 'BUSINESS_ALREADY_EXISTS';
+    raise exception 'ERROR_BUSINESS_ALREADY_EXISTS';
   end if;
 
-  select exists(select 1 from employees where auth_user_id = v_uid and is_active = true)
+  select exists(
+    select 1
+    from employees
+    where auth_user_id = v_uid and is_active = true
+  )
   into v_exists_employee;
 
   if v_exists_employee then
-    raise exception 'EMPLOYEE_ALREADY_EXISTS';
+    raise exception 'ERROR_EMPLOYEE_ALREADY_EXISTS';
   end if;
 
   insert into business (auth_user_id, created_at)
@@ -173,50 +191,19 @@ begin
   values (v_store_id, coalesce(p_register_name, 'Caja Principal'), true, now())
   returning id into v_register_id;
 
-  select id into v_free_plan_id
-  from plans
-  where name = 'free'
-  limit 1;
-
-  if v_free_plan_id is null then
-    raise exception 'PLAN_FREE_NOT_FOUND';
-  end if;
-
-  insert into subscriptions (
-    business_id,
-    provider,
-    status,
-    plan_id,
-    current_period_start,
-    current_period_end,
-    created_at
-  )
-  values (
-    v_business_id,
-    'internal',
-    'free',
-    v_free_plan_id,
-    now(),
-    now() + interval '100 years',
-    now()
-  )
-  returning id into v_subscription_id;
-
   return json_build_object(
     'business_id', v_business_id,
     'store_id', v_store_id,
     'employee_id', v_employee_id,
     'internal_id', v_generated_internal_id,
     'register_id', v_register_id,
-    'subscription_id', v_subscription_id,
-    'plan', 'Free',
     'country', coalesce(p_country, 'US'),
     'currency', coalesce(p_currency_code, 'USD')
   );
 end;
 $$;
 
-revoke all on function public.create_business(
+revoke all on function public.create_business_account(
   text,
   text,
   text,
@@ -237,7 +224,7 @@ revoke all on function public.create_business(
   numeric
 ) from public;
 
-grant execute on function public.create_business(
+grant execute on function public.create_business_account(
   text,
   text,
   text,

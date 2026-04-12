@@ -16,6 +16,7 @@ create table if not exists public.sales (
   tax_total numeric(14,2) not null default 0,
   grand_total numeric(14,2) not null default 0,
   currency_code text not null default 'USD',
+  sale_timezone text not null default 'UTC',
   payment_method public.payment_method,
   payment_amount numeric(14,2),
   paid_at timestamptz,

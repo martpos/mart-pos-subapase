@@ -1,0 +1,20 @@
+drop function if exists public.create_business(
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  boolean,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  numeric,
+  numeric
+);
