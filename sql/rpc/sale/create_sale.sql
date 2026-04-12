@@ -43,6 +43,7 @@ declare
   v_sess record;
   v_sale public.sales;
   v_business uuid;
+  v_sale_timezone text := 'UTC';
   v_max_sales_per_month int;
   v_sales_current_month int;
   v_subtotal numeric := 0;
@@ -94,8 +95,11 @@ begin
     raise exception 'BAD_REQUEST';
   end if;
 
-  select s.business_id
-    into v_business
+  select
+    s.business_id,
+    coalesce(nullif(btrim(s.timezone), ''), 'UTC')
+    into v_business,
+         v_sale_timezone
   from public.stores s
   where s.id = p_store_id
   limit 1;
@@ -163,6 +167,7 @@ begin
     tax_total,
     grand_total,
     currency_code,
+    sale_timezone,
     payment_method,
     payment_amount,
     money_received,
@@ -186,6 +191,7 @@ begin
     v_tax,
     v_total,
     'USD',
+    v_sale_timezone,
     p_method,
     p_amount,
     p_money_received,
@@ -277,7 +283,8 @@ begin
         reason,
         ref_table,
         ref_id,
-        created_by
+        created_by,
+        movement_timezone
       )
       values (
         p_store_id,
@@ -288,7 +295,8 @@ begin
         'sale',
         'sales',
         v_sale.id,
-        v_actor_employee_id
+        v_actor_employee_id,
+        v_sale_timezone
       );
     end if;
   end loop;
@@ -297,248 +305,34 @@ begin
 end;
 $$;
 
-create or replace function public.create_sale(
-  p_store_id uuid,
-  p_cash_session_id uuid,
-  p_environment public.fiscal_env,
-  p_items jsonb,
-  p_method public.payment_method,
-  p_amount numeric,
-  p_employee_id uuid
-) returns public.sales
-language plpgsql
-security definer
-set search_path = 'public', 'app', 'extensions', 'pg_temp'
-as $$
-begin
-  return public.create_sale_pos(
-    p_store_id,
-    p_cash_session_id,
-    p_environment,
-    p_items,
-    p_method,
-    p_amount,
-    null,
-    null,
-    null,
-    false,
-    0,
-    p_employee_id
-  );
-end;
-$$;
-
-create or replace function public.create_sale(
-  p_store_id uuid,
-  p_cash_session_id uuid,
-  p_environment public.fiscal_env,
-  p_items jsonb,
-  p_method public.payment_method,
-  p_amount numeric,
-  p_invoice_id bigint,
-  p_money_received numeric,
-  p_sale_date timestamptz,
-  p_employee_id uuid
-) returns public.sales
-language plpgsql
-security definer
-set search_path = 'public', 'app', 'extensions', 'pg_temp'
-as $$
-begin
-  return public.create_sale_pos(
-    p_store_id,
-    p_cash_session_id,
-    p_environment,
-    p_items,
-    p_method,
-    p_amount,
-    p_invoice_id,
-    p_money_received,
-    p_sale_date,
-    false,
-    0,
-    p_employee_id
-  );
-end;
-$$;
-
-create or replace function public.create_sale(
-  p_store_id uuid,
-  p_cash_session_id uuid,
-  p_environment public.fiscal_env,
-  p_items jsonb,
-  p_method public.payment_method,
-  p_amount numeric,
-  p_invoice_id bigint,
-  p_money_received numeric,
-  p_sale_date timestamptz,
-  p_is_offline boolean,
-  p_change_amount numeric,
-  p_employee_id uuid
-) returns public.sales
-language plpgsql
-security definer
-set search_path = 'public', 'app', 'extensions', 'pg_temp'
-as $$
-begin
-  return public.create_sale_pos(
-    p_store_id,
-    p_cash_session_id,
-    p_environment,
-    p_items,
-    p_method,
-    p_amount,
-    p_invoice_id,
-    p_money_received,
-    p_sale_date,
-    p_is_offline,
-    p_change_amount,
-    p_employee_id
-  );
-end;
-$$;
-
-create or replace function public.create_sale(
-  p_store_id uuid,
-  p_cash_session_id uuid,
-  p_environment public.fiscal_env,
-  p_items jsonb,
-  p_method public.payment_method,
-  p_amount numeric,
-  p_employee_id uuid,
-  p_customer_id uuid
-) returns public.sales
-language plpgsql
-security definer
-set search_path = 'public', 'app', 'extensions', 'pg_temp'
-as $$
-begin
-  return public.create_sale_pos(
-    p_store_id,
-    p_cash_session_id,
-    p_environment,
-    p_items,
-    p_method,
-    p_amount,
-    null,
-    null,
-    null,
-    false,
-    0,
-    p_employee_id,
-    p_customer_id
-  );
-end;
-$$;
-
-create or replace function public.create_sale(
-  p_store_id uuid,
-  p_cash_session_id uuid,
-  p_environment public.fiscal_env,
-  p_items jsonb,
-  p_method public.payment_method,
-  p_amount numeric,
-  p_invoice_id bigint,
-  p_money_received numeric,
-  p_sale_date timestamptz,
-  p_employee_id uuid,
-  p_customer_id uuid
-) returns public.sales
-language plpgsql
-security definer
-set search_path = 'public', 'app', 'extensions', 'pg_temp'
-as $$
-begin
-  return public.create_sale_pos(
-    p_store_id,
-    p_cash_session_id,
-    p_environment,
-    p_items,
-    p_method,
-    p_amount,
-    p_invoice_id,
-    p_money_received,
-    p_sale_date,
-    false,
-    0,
-    p_employee_id,
-    p_customer_id
-  );
-end;
-$$;
-
-create or replace function public.create_sale(
-  p_store_id uuid,
-  p_cash_session_id uuid,
-  p_environment public.fiscal_env,
-  p_items jsonb,
-  p_method public.payment_method,
-  p_amount numeric,
-  p_invoice_id bigint,
-  p_money_received numeric,
-  p_sale_date timestamptz,
-  p_is_offline boolean,
-  p_change_amount numeric,
-  p_employee_id uuid,
-  p_customer_id uuid
-) returns public.sales
-language plpgsql
-security definer
-set search_path = 'public', 'app', 'extensions', 'pg_temp'
-as $$
-begin
-  return public.create_sale_pos(
-    p_store_id,
-    p_cash_session_id,
-    p_environment,
-    p_items,
-    p_method,
-    p_amount,
-    p_invoice_id,
-    p_money_received,
-    p_sale_date,
-    p_is_offline,
-    p_change_amount,
-    p_employee_id,
-    p_customer_id
-  );
-end;
-$$;
-
-revoke all on function public.create_sale(
-  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, uuid
-) from public;
-revoke all on function public.create_sale(
-  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, uuid, uuid
-) from public;
-revoke all on function public.create_sale(
-  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, uuid, uuid
-) from public;
-revoke all on function public.create_sale(
-  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, boolean, numeric, uuid, uuid
-) from public;
-revoke all on function public.create_sale(
-  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, uuid
-) from public;
-revoke all on function public.create_sale(
-  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, boolean, numeric, uuid
+revoke all on function public.create_sale_pos(
+  uuid,
+  uuid,
+  public.fiscal_env,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  boolean,
+  numeric,
+  uuid,
+  uuid
 ) from public;
 
-grant execute on function public.create_sale(
-  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, uuid
-) to authenticated, service_role;
-grant execute on function public.create_sale(
-  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, uuid, uuid
-) to authenticated, service_role;
-grant execute on function public.create_sale(
-  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, uuid, uuid
-) to authenticated, service_role;
-grant execute on function public.create_sale(
-  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, boolean, numeric, uuid, uuid
-) to authenticated, service_role;
-grant execute on function public.create_sale(
-  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, uuid
-) to authenticated, service_role;
-grant execute on function public.create_sale(
-  uuid, uuid, public.fiscal_env, jsonb, public.payment_method, numeric, bigint, numeric, timestamptz, boolean, numeric, uuid
+grant execute on function public.create_sale_pos(
+  uuid,
+  uuid,
+  public.fiscal_env,
+  jsonb,
+  public.payment_method,
+  numeric,
+  bigint,
+  numeric,
+  timestamptz,
+  boolean,
+  numeric,
+  uuid,
+  uuid
 ) to authenticated, service_role;

@@ -23,10 +23,11 @@ security definer
 set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
-  v_ctx jsonb;
-  v_role text;
-  v_prod public.products;
-  v_movement_id uuid;
+  v_ctx               jsonb;
+  v_role              text;
+  v_prod              public.products;
+  v_movement_id       uuid;
+  v_movement_timezone text := 'UTC';
 begin
   if p_store_id is null or p_product_id is null or p_environment is null or p_employee_id is null then
     raise exception 'BAD_REQUEST';
@@ -62,6 +63,12 @@ begin
     raise exception 'CASHIER_STOCK_IN_LIMIT_EXCEEDED';
   end if;
 
+  select coalesce(nullif(btrim(s.timezone), ''), 'UTC')
+    into v_movement_timezone
+  from public.stores s
+  where s.id = p_store_id
+  limit 1;
+
   insert into public.stock_movements (
     store_id,
     product_id,
@@ -70,7 +77,8 @@ begin
     quantity,
     unit_cost,
     reason,
-    created_by
+    created_by,
+    movement_timezone
   )
   values (
     p_store_id,
@@ -80,7 +88,8 @@ begin
     p_qty,
     p_cost,
     'manual_add',
-    p_employee_id
+    p_employee_id,
+    v_movement_timezone
   )
   returning id into v_movement_id;
 
@@ -130,11 +139,12 @@ security definer
 set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
-  v_ctx jsonb;
-  v_role text;
-  v_prod public.products;
-  v_batch_id uuid;
-  v_movement_id uuid;
+  v_ctx               jsonb;
+  v_role              text;
+  v_prod              public.products;
+  v_batch_id          uuid;
+  v_movement_id       uuid;
+  v_movement_timezone text := 'UTC';
 begin
   if p_store_id is null or p_product_id is null or p_environment is null or p_employee_id is null or p_expiration_date is null then
     raise exception 'BAD_REQUEST';
@@ -170,6 +180,12 @@ begin
     raise exception 'CASHIER_STOCK_IN_LIMIT_EXCEEDED';
   end if;
 
+  select coalesce(nullif(btrim(s.timezone), ''), 'UTC')
+    into v_movement_timezone
+  from public.stores s
+  where s.id = p_store_id
+  limit 1;
+
   insert into public.product_batches (
     store_id,
     product_id,
@@ -203,7 +219,8 @@ begin
     reason,
     ref_table,
     ref_id,
-    created_by
+    created_by,
+    movement_timezone
   )
   values (
     p_store_id,
@@ -216,7 +233,8 @@ begin
     'manual_add_exp',
     'product_batches',
     v_batch_id,
-    p_employee_id
+    p_employee_id,
+    v_movement_timezone
   )
   returning id into v_movement_id;
 
@@ -266,9 +284,10 @@ security definer
 set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
-  v_ctx jsonb;
-  v_prod public.products;
-  v_movement_id uuid;
+  v_ctx               jsonb;
+  v_prod              public.products;
+  v_movement_id       uuid;
+  v_movement_timezone text := 'UTC';
 begin
   if p_store_id is null or p_product_id is null or p_environment is null or p_employee_id is null then
     raise exception 'BAD_REQUEST';
@@ -298,6 +317,12 @@ begin
     raise exception 'ACCESS_DENIED_EMPLOYEE_ROLE_STOCK_OUT';
   end if;
 
+  select coalesce(nullif(btrim(s.timezone), ''), 'UTC')
+    into v_movement_timezone
+  from public.stores s
+  where s.id = p_store_id
+  limit 1;
+
   insert into public.stock_movements (
     store_id,
     product_id,
@@ -306,7 +331,8 @@ begin
     quantity,
     unit_cost,
     reason,
-    created_by
+    created_by,
+    movement_timezone
   )
   values (
     p_store_id,
@@ -316,7 +342,8 @@ begin
     p_qty,
     null,
     coalesce(p_reason, 'manual_remove'),
-    p_employee_id
+    p_employee_id,
+    v_movement_timezone
   )
   returning id into v_movement_id;
 
@@ -364,9 +391,10 @@ security definer
 set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
-  v_ctx jsonb;
-  v_batch public.product_batches;
-  v_movement_id uuid;
+  v_ctx               jsonb;
+  v_batch             public.product_batches;
+  v_movement_id       uuid;
+  v_movement_timezone text := 'UTC';
 begin
   if p_store_id is null or p_batch_id is null or p_environment is null or p_employee_id is null then
     raise exception 'BAD_REQUEST';
@@ -404,6 +432,12 @@ begin
       updated_at = now()
   where pb.id = v_batch.id;
 
+  select coalesce(nullif(btrim(s.timezone), ''), 'UTC')
+    into v_movement_timezone
+  from public.stores s
+  where s.id = p_store_id
+  limit 1;
+
   insert into public.stock_movements (
     store_id,
     product_id,
@@ -414,7 +448,8 @@ begin
     reason,
     ref_table,
     ref_id,
-    created_by
+    created_by,
+    movement_timezone
   )
   values (
     p_store_id,
@@ -426,7 +461,8 @@ begin
     p_reason,
     'product_batches',
     v_batch.id,
-    p_employee_id
+    p_employee_id,
+    v_movement_timezone
   )
   returning id into v_movement_id;
 

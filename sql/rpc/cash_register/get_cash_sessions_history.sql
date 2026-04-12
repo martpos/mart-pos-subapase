@@ -42,6 +42,7 @@ create or replace function public.get_cash_sessions_history(
   expected_cash           numeric,
   cash_variance           numeric,
   notes                   text,
+  session_timezone        text,
   total_count             bigint
 )
 language plpgsql
@@ -100,6 +101,7 @@ begin
       - (coalesce(cs.opening_cash, 0) + coalesce(agg.cash_sales_amount, 0))
                                                                   as cash_variance,
     cs.notes,
+    cs.session_timezone,
     count(*) over()                                               as total_count
   from public.cash_sessions cs
   join public.cash_registers cr

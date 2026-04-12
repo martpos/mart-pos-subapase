@@ -13,9 +13,10 @@ security definer
 set search_path = 'public', 'app', 'extensions', 'pg_temp'
 as $$
 declare
-  v_ctx jsonb;
-  v_remaining numeric := p_quantity;
-  v_batch record;
+  v_ctx               jsonb;
+  v_remaining         numeric := p_quantity;
+  v_batch             record;
+  v_movement_timezone text := 'UTC';
 begin
   if p_store_id is null
      or p_product_id is null
@@ -33,6 +34,12 @@ begin
   if coalesce(v_ctx ->> 'target_employee_role', '') not in ('owner', 'admin', 'cashier') then
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
   end if;
+
+  select coalesce(nullif(btrim(s.timezone), ''), 'UTC')
+    into v_movement_timezone
+  from public.stores s
+  where s.id = p_store_id
+  limit 1;
 
   for v_batch in
     select *
@@ -63,7 +70,8 @@ begin
         reason,
         ref_table,
         ref_id,
-        created_by
+        created_by,
+        movement_timezone
       ) values (
         p_store_id,
         p_product_id,
@@ -74,7 +82,8 @@ begin
         'sale_fefo',
         'sales',
         p_ref_sale_id,
-        p_employee_id
+        p_employee_id,
+        v_movement_timezone
       );
 
       v_remaining := 0;
@@ -94,7 +103,8 @@ begin
         reason,
         ref_table,
         ref_id,
-        created_by
+        created_by,
+        movement_timezone
       ) values (
         p_store_id,
         p_product_id,
@@ -105,7 +115,8 @@ begin
         'sale_fefo',
         'sales',
         p_ref_sale_id,
-        p_employee_id
+        p_employee_id,
+        v_movement_timezone
       );
 
       v_remaining := v_remaining - v_batch.quantity;
@@ -122,7 +133,8 @@ begin
       reason,
       ref_table,
       ref_id,
-      created_by
+      created_by,
+      movement_timezone
     ) values (
       p_store_id,
       p_product_id,
@@ -132,7 +144,8 @@ begin
       'emergency_sale_fefo',
       'sales',
       p_ref_sale_id,
-      p_employee_id
+      p_employee_id,
+      v_movement_timezone
     );
   end if;
 end;

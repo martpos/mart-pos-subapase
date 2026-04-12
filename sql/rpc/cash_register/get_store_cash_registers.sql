@@ -11,8 +11,9 @@ security definer
 set search_path = 'public', 'app', 'extensions', 'pg_temp'
 as $$
 declare
-  v_ctx jsonb;
-  v_result json;
+  v_ctx            jsonb;
+  v_store_timezone text := 'UTC';
+  v_result         json;
 begin
   set local row_security = off;
 
@@ -22,6 +23,12 @@ begin
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
   end if;
 
+  select coalesce(nullif(btrim(s.timezone), ''), 'UTC')
+    into v_store_timezone
+  from public.stores s
+  where s.id = p_store_id
+  limit 1;
+
   select json_agg(
     json_build_object(
       'id', c.id,
@@ -29,7 +36,8 @@ begin
       'name', c.name,
       'is_active', c.is_active,
       'created_at', c.created_at,
-      'updated_at', c.updated_at
+      'updated_at', c.updated_at,
+      'store_timezone', v_store_timezone
     )
     order by c.created_at desc
   )

@@ -15,10 +15,11 @@ security definer
 set search_path = 'public', 'app', 'extensions', 'pg_temp'
 as $$
 declare
-  v_ctx jsonb;
-  v_register public.cash_registers;
-  v_actor public.employees;
-  v_session uuid;
+  v_ctx              jsonb;
+  v_register         public.cash_registers;
+  v_actor            public.employees;
+  v_session          uuid;
+  v_session_timezone text := 'UTC';
 begin
   if p_cash_register_id is null or p_environment is null or p_actor_employee_id is null then
     raise exception 'BAD_REQUEST';
@@ -68,6 +69,12 @@ begin
     end if;
   end if;
 
+  select coalesce(nullif(btrim(s.timezone), ''), 'UTC')
+    into v_session_timezone
+  from public.stores s
+  where s.id = v_register.store_id
+  limit 1;
+
   begin
     insert into public.cash_sessions (
       store_id,
@@ -75,7 +82,8 @@ begin
       environment,
       opened_by_employee_id,
       opening_cash,
-      status
+      status,
+      session_timezone
     )
     values (
       v_register.store_id,
@@ -83,7 +91,8 @@ begin
       p_environment,
       v_actor.id,
       coalesce(p_opening_cash, 0),
-      'open'
+      'open',
+      v_session_timezone
     )
     returning id
       into v_session;

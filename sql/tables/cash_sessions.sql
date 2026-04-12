@@ -13,6 +13,7 @@ create table if not exists public.cash_sessions (
   closing_cash numeric(12,2),
   status public.cash_session_status not null default 'open',
   notes text,
+  session_timezone text not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint cash_sessions_store_id_fkey

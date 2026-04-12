@@ -38,6 +38,7 @@ create or replace function public.get_stock_movements(
   ref_id uuid,
   created_by uuid,
   created_at timestamptz,
+  movement_timezone text,
   total_count bigint
 )
 language plpgsql
@@ -45,9 +46,9 @@ security definer
 set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
-  v_ctx jsonb;
+  v_ctx  jsonb;
   v_from timestamptz;
-  v_to timestamptz;
+  v_to   timestamptz;
 begin
   if p_store_id is null or p_environment is null then
     raise exception 'BAD_REQUEST';
@@ -79,7 +80,8 @@ begin
       sm.ref_table,
       sm.ref_id,
       sm.created_by,
-      sm.created_at
+      sm.created_at,
+      sm.movement_timezone
     from public.stock_movements sm
     where sm.store_id = p_store_id
       and sm.environment = p_environment
@@ -107,6 +109,7 @@ begin
     f.ref_id,
     f.created_by,
     f.created_at,
+    f.movement_timezone,
     c.total as total_count
   from filtered f, counted c
   order by f.date desc
