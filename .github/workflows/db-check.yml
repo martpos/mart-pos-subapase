@@ -31,3 +31,6 @@ jobs:
 
       - name: Validate semantic codes catalog
         run: bash scripts/check-semantic-codes.sh
+
+      - name: Report canonical coverage inventory
+        run: bash scripts/report-canonical-coverage.sh

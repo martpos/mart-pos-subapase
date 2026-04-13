@@ -42,12 +42,6 @@ create table if not exists public.store_public_profiles (
     ))
 );
 
-create index if not exists idx_store_public_profiles_is_public
-  on public.store_public_profiles(is_public);
-
-create index if not exists idx_store_public_profiles_verification_status
-  on public.store_public_profiles(verification_status);
-
 create trigger tg_touch_store_public_profiles
   before update on public.store_public_profiles
   for each row execute function app.touch_updated_at();

@@ -104,3 +104,13 @@ jobs:
 
           echo "Migration deploy failed after 3 attempts."
           exit 1
+
+      - name: Install PostgreSQL client
+        if: ${{ secrets.RUN_DB_SMOKE_TESTS == 'true' }}
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Run post-deploy smoke tests
+        if: ${{ secrets.RUN_DB_SMOKE_TESTS == 'true' }}
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash scripts/run-db-smoke-tests.sh

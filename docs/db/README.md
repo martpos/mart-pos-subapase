@@ -4,8 +4,11 @@
 - `supabase/migrations/`: schema changes tracked as SQL migrations.
 - `supabase/seed.sql`: optional base data (catalogs, defaults, bootstrap data).
 - `docs/db/`: conventions and operational notes.
+- `docs/db/production-readiness.md`: production readiness checklist and exit criteria.
+- `docs/db/audits/`: audit inventories for RLS, performance, and canonical coverage.
 - `docs/db/rls-playbook.md`: baseline patterns and anti-patterns for RLS.
 - `docs/db/runbooks/`: operational procedures for rollback/failures/hotfixes.
+- `docs/db/observability.md`: required DB signals and release checks.
 - `docs/db/semantic-codes.json`: semantic error code catalog used by SQL RPC/helpers.
 - `docs/db/release-notes.md`: changelog for database-facing contracts (including semantic code catalog version).
 
@@ -36,6 +39,7 @@
 - `bash scripts/check-migration-naming.sh`
 - `bash scripts/check-migration-safety.sh`
 - `bash scripts/check-semantic-codes.sh`
+- `bash scripts/report-canonical-coverage.sh`
 
 ## Semantic Code Catalog
 - Source of truth: `docs/db/semantic-codes.json`.

@@ -48,10 +48,3 @@ create table if not exists public.sales (
   constraint sales_store_environment_invoice_id_key
     unique nulls distinct (store_id, environment, invoice_id)
 );
-
-create index if not exists idx_sales_customer_id
-  on public.sales(customer_id)
-  where customer_id is not null;
-
-create index if not exists idx_sales_store_environment_created_at
-  on public.sales(store_id, environment, created_at desc);

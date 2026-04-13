@@ -25,6 +25,3 @@ create table if not exists public.sale_items (
   constraint sale_items_store_id_fkey
     foreign key (store_id) references public.stores(id) on delete cascade
 );
-
-create index if not exists idx_sale_items_sale_environment
-  on public.sale_items(sale_id, environment);

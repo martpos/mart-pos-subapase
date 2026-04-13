@@ -24,12 +24,6 @@ create table if not exists public.store_business_hours (
     )
 );
 
-create unique index if not exists idx_store_business_hours_store_day
-  on public.store_business_hours(store_id, day_of_week);
-
-create index if not exists idx_store_business_hours_store_id
-  on public.store_business_hours(store_id);
-
 create trigger tg_touch_store_business_hours
   before update on public.store_business_hours
   for each row execute function app.touch_updated_at();

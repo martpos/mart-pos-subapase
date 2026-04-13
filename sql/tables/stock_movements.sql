@@ -21,11 +21,7 @@ create table if not exists public.stock_movements (
   constraint stock_movements_product_id_fkey
     foreign key (product_id) references public.products(id) on delete cascade,
   constraint stock_movements_created_by_fkey
-    foreign key (created_by) references public.employees(id)
+    foreign key (created_by) references public.employees(id),
+  constraint stock_movements_batch_id_fkey
+    foreign key (batch_id) references public.product_batches(id) on delete set null
 );
-
-create index if not exists idx_stock_movements_store_environment_date
-  on public.stock_movements(store_id, environment, date desc);
-
-create index if not exists idx_stock_movements_store_environment_product
-  on public.stock_movements(store_id, environment, product_id, date desc);
