@@ -15,6 +15,8 @@ jobs:
     environment: production
     permissions:
       contents: read
+    env:
+      RUN_DB_SMOKE_TESTS: ${{ secrets.RUN_DB_SMOKE_TESTS }}
 
     steps:
       - name: Checkout
@@ -106,11 +108,11 @@ jobs:
           exit 1
 
       - name: Install PostgreSQL client
-        if: ${{ secrets.RUN_DB_SMOKE_TESTS == 'true' }}
+        if: ${{ env.RUN_DB_SMOKE_TESTS == 'true' }}
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
       - name: Run post-deploy smoke tests
-        if: ${{ secrets.RUN_DB_SMOKE_TESTS == 'true' }}
+        if: ${{ env.RUN_DB_SMOKE_TESTS == 'true' }}
         env:
           DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: bash scripts/run-db-smoke-tests.sh
