@@ -1,12 +1,14 @@
 -- Canonical helper: resolve normalized product tax from store fiscal country + tribute catalog.
 
 drop function if exists public.resolve_product_tax(uuid, text, text, numeric);
+drop function if exists public.resolve_product_tax(uuid, text, text, numeric, text);
 
 create or replace function public.resolve_product_tax(
   p_store_id uuid,
   p_tax_code text,
   p_tax_type text,
-  p_tax_rate_manual numeric default null
+  p_tax_rate_manual numeric default null,
+  p_tax_name text default null
 ) returns table(
   tax_country text,
   tax_code text,
@@ -21,7 +23,6 @@ set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
   v_store public.stores;
-  v_tribute public.fe_tributes;
   v_tax_country text;
   v_tax_code text;
   v_tax_name text;
@@ -94,18 +95,7 @@ begin
   end if;
 
   if v_tax_country = 'CO' then
-    select *
-      into v_tribute
-    from public.fe_tributes t
-    where t.country_code = v_tax_country
-      and t.code = v_tax_code
-    limit 1;
-
-    if not found then
-      raise exception 'INVALID_TAX_CODE';
-    end if;
-
-    v_tax_name := v_tribute.name;
+    v_tax_name := p_tax_name;
   else
     v_tax_code := nullif(v_tax_code, '');
     v_tax_name := null;
@@ -122,5 +112,5 @@ begin
 end;
 $$;
 
-revoke all on function public.resolve_product_tax(uuid, text, text, numeric) from public;
-grant execute on function public.resolve_product_tax(uuid, text, text, numeric) to authenticated, service_role;
+revoke all on function public.resolve_product_tax(uuid, text, text, numeric, text) from public;
+grant execute on function public.resolve_product_tax(uuid, text, text, numeric, text) to authenticated, service_role;

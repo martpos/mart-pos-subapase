@@ -1,5 +1,6 @@
--- Canonical RPC: create product with mandatory employee session context
--- NOTE: migration is responsible for dropping legacy overloads.
+-- Canonical RPC: create a simple "unit" product (product_kind = 'unit').
+-- Used directly by clients for unit products, and reused internally by the
+-- packaged / bulk / variant creators to insert the base row.
 
 drop function if exists public.create_product_secure(
   uuid,
@@ -17,9 +18,10 @@ drop function if exists public.create_product_secure(
   text,
   boolean,
   numeric,
-  boolean
+  boolean,
+  text,
+  text
 );
-
 drop function if exists public.create_product_secure(
   uuid,
   uuid,
@@ -35,7 +37,11 @@ drop function if exists public.create_product_secure(
   uuid,
   text,
   boolean,
-  numeric
+  numeric,
+  boolean,
+  text,
+  text,
+  text
 );
 
 create or replace function public.create_product_secure(
@@ -54,7 +60,10 @@ create or replace function public.create_product_secure(
   p_barcode           text    default null,
   p_has_expiration    boolean default false,
   p_tax_rate_manual   numeric default null,
-  p_is_visible_public boolean default false
+  p_is_visible_public boolean default false,
+  p_description       text    default null,
+  p_image_url         text    default null,
+  p_tax_name          text    default null
 ) returns setof public.products
 language plpgsql
 security definer
@@ -147,7 +156,8 @@ begin
     p_store_id,
     p_tax_code,
     p_tax_type,
-    p_tax_rate_manual
+    p_tax_rate_manual,
+    p_tax_name
   );
 
   return query
@@ -156,8 +166,10 @@ begin
     category_id,
     environment,
     name,
+    description,
     sku,
     barcode,
+    image_url,
     price,
     secondary_price,
     tertiary_price,
@@ -170,15 +182,22 @@ begin
     tax_rate,
     has_expiration,
     is_visible_public,
-    status
+    status,
+    product_kind,
+    variant_attributes,
+    is_sellable,
+    tracks_inventory,
+    inventory_unit_label
   )
   values (
     p_store_id,
     p_category_id,
     p_environment,
     btrim(p_name),
+    nullif(btrim(p_description), ''),
     nullif(btrim(p_sku), ''),
     nullif(btrim(p_barcode), ''),
+    nullif(btrim(p_image_url), ''),
     coalesce(p_price, 0),
     p_secondary_price,
     p_tertiary_price,
@@ -191,7 +210,12 @@ begin
     v_product_tax.tax_rate,
     coalesce(p_has_expiration, false),
     coalesce(p_is_visible_public, false),
-    'active'
+    'active',
+    'unit',
+    '{}'::jsonb,
+    true,
+    true,
+    'unit'
   )
   returning *;
 end;
@@ -199,10 +223,12 @@ $$;
 
 revoke all on function public.create_product_secure(
   uuid, uuid, public.fiscal_env, text, text, numeric, numeric,
-  numeric, numeric, text, text, uuid, text, boolean, numeric, boolean
+  numeric, numeric, text, text, uuid, text, boolean, numeric,
+  boolean, text, text, text
 ) from public;
 
 grant execute on function public.create_product_secure(
   uuid, uuid, public.fiscal_env, text, text, numeric, numeric,
-  numeric, numeric, text, text, uuid, text, boolean, numeric, boolean
+  numeric, numeric, text, text, uuid, text, boolean, numeric,
+  boolean, text, text, text
 ) to authenticated, service_role;

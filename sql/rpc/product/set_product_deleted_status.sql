@@ -14,6 +14,7 @@ as $$
 declare
   v_ctx jsonb;
   v_prod public.products;
+  v_new_status public.product_status;
 begin
   if p_product_id is null or p_is_deleted is null or p_employee_id is null then
     raise exception 'BAD_REQUEST';
@@ -37,8 +38,18 @@ begin
     raise exception 'ACCESS_DENIED_EMPLOYEE_ROLE_SET_PRODUCT_ACTIVE_STATUS';
   end if;
 
+  if v_prod.store_id is distinct from (v_ctx ->> 'store_id')::uuid then
+    raise exception 'PRODUCT_STORE_MISMATCH';
+  end if;
+
+  v_new_status := case
+    when p_is_deleted then 'inactive'::public.product_status
+    else 'active'::public.product_status
+  end;
+
   update public.products p
   set is_deleted = p_is_deleted,
+      status = v_new_status,
       updated_at = now()
   where p.id = p_product_id
   returning *
@@ -47,6 +58,7 @@ begin
   return json_build_object(
     'product_id', v_prod.id,
     'is_deleted', v_prod.is_deleted,
+    'status', v_prod.status,
     'updated_at', v_prod.updated_at
   );
 end;

@@ -15,6 +15,22 @@ drop function if exists public.set_product_data(
   text,
   numeric
 );
+drop function if exists public.set_product_data(
+  uuid,
+  uuid,
+  text,
+  text,
+  uuid,
+  numeric,
+  numeric,
+  numeric,
+  numeric,
+  text,
+  text,
+  text,
+  numeric,
+  text
+);
 
 create or replace function public.set_product_data(
   p_product_id uuid,
@@ -29,7 +45,8 @@ create or replace function public.set_product_data(
   p_barcode text default null,
   p_tax_code text default null,
   p_tax_type text default null,
-  p_tax_rate_manual numeric default null
+  p_tax_rate_manual numeric default null,
+  p_tax_name text default null
 ) returns public.products
 language plpgsql
 security definer
@@ -137,7 +154,8 @@ begin
       v_prod.store_id,
       v_tax_code_input,
       v_tax_type_input,
-      v_tax_rate_input
+      v_tax_rate_input,
+      p_tax_name
     );
   end if;
 
@@ -178,7 +196,8 @@ revoke all on function public.set_product_data(
   text,
   text,
   text,
-  numeric
+  numeric,
+  text
 ) from public;
 
 grant execute on function public.set_product_data(
@@ -194,5 +213,6 @@ grant execute on function public.set_product_data(
   text,
   text,
   text,
-  numeric
+  numeric,
+  text
 ) to authenticated, service_role;

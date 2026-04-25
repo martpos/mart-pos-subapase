@@ -1,6 +1,7 @@
 -- Canonical RPC: paginated public product catalog for a store page.
--- No auth required — accessible by anon. Only returns active + is_visible_public products.
--- Default order: most sold first (internal only, not exposed). Falls back to name.
+-- No auth required — accessible by anon. Only returns active + is_visible_public
+-- products. Variant children do NOT appear as top-level results (they live
+-- under their parent via parent_product_id in the listing/search flows).
 
 drop function if exists public.get_public_store_products(text, text, uuid, int, int);
 
@@ -69,7 +70,10 @@ begin
   left join product_sales ps on ps.product_id = p.id
   where p.store_id = v_store_id
     and p.status = 'active'
+    and p.is_sellable = true
     and p.is_visible_public = true
+    and p.is_deleted = false
+    and p.product_kind <> 'variant_child'
     and (p_category_id is null or p.category_id = p_category_id)
     and (
       v_search is null

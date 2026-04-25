@@ -171,12 +171,21 @@ begin
     v_line_extension_amount := (r_item.quantity * r_item.unit_price) - coalesce(r_item.discount_amount, 0);
     v_total_amount := v_line_extension_amount + coalesce(r_item.tax_amount, 0);
 
+    if nullif(btrim(r_item.measure_unit_code), '') is null then
+      raise exception 'FISCAL_MEASURE_UNIT_CODE_MISSING';
+    end if;
+
+    if r_item.unit_measure_id is null then
+      raise exception 'FISCAL_UNIT_MEASURE_ID_MISSING';
+    end if;
+
     insert into public.electronic_invoice_items (
       electronic_invoice_id,
       sale_item_id,
       product_id,
       line_index,
       quantity,
+      measure_unit_code,
       unit_measure_id,
       price,
       discount_rate,
@@ -199,7 +208,8 @@ begin
       r_item.product_id,
       v_idx,
       r_item.quantity,
-      70,
+      r_item.measure_unit_code,
+      r_item.unit_measure_id,
       r_item.unit_price,
       0,
       coalesce(r_item.discount_amount, 0),

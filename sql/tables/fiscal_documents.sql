@@ -106,6 +106,7 @@ create table if not exists public.electronic_invoice_items (
   product_id uuid,
   line_index integer not null,
   quantity numeric(14,4) not null,
+  measure_unit_code text not null default 'unit',
   unit_measure_id integer not null,
   price numeric(14,4) not null,
   discount_rate numeric(8,4) not null default 0,
@@ -129,6 +130,8 @@ create table if not exists public.electronic_invoice_items (
     foreign key (sale_item_id) references public.sale_items(id) on delete set null,
   constraint electronic_invoice_items_product_id_fkey
     foreign key (product_id) references public.products(id) on delete set null,
+  constraint electronic_invoice_items_measure_unit_code_check
+    check (measure_unit_code in ('unit', 'g', 'kg', 'lb', 'oz', 'ml', 'l', 'gal', 'cm', 'm')),
   constraint electronic_invoice_items_invoice_line_key
     unique (electronic_invoice_id, line_index)
 );
@@ -195,6 +198,7 @@ create table if not exists public.electronic_credit_note_items (
   electronic_invoice_item_id uuid,
   line_index integer not null,
   quantity numeric(14,4) not null,
+  measure_unit_code text not null default 'unit',
   unit_measure_id integer not null,
   price numeric(14,4) not null,
   discount_rate numeric(8,4) not null default 0,
@@ -215,6 +219,8 @@ create table if not exists public.electronic_credit_note_items (
     foreign key (electronic_credit_note_id) references public.electronic_credit_notes(id) on delete cascade,
   constraint electronic_credit_note_items_invoice_item_id_fkey
     foreign key (electronic_invoice_item_id) references public.electronic_invoice_items(id) on delete set null,
+  constraint electronic_credit_note_items_measure_unit_code_check
+    check (measure_unit_code in ('unit', 'g', 'kg', 'lb', 'oz', 'ml', 'l', 'gal', 'cm', 'm')),
   constraint electronic_credit_note_items_note_line_key
     unique (electronic_credit_note_id, line_index)
 );

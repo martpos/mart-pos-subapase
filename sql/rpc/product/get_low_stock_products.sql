@@ -52,6 +52,7 @@ begin
   where p.store_id    = p_store_id
     and p.environment = p_environment
     and p.status      = 'active'
+    and p.tracks_inventory = true
     and p.is_deleted  = false
     and coalesce(si.on_hand, 0) <= p_threshold
   order by coalesce(si.on_hand, 0) asc, p.name asc;

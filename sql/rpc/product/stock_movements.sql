@@ -52,6 +52,10 @@ begin
     raise exception 'PRODUCT_NOT_FOUND';
   end if;
 
+  if coalesce(v_prod.tracks_inventory, true) is distinct from true then
+    raise exception 'PRODUCT_INVENTORY_DISABLED';
+  end if;
+
   v_ctx := public.require_rpc_actor_context(p_store_id, p_employee_id);
   v_role := coalesce(v_ctx ->> 'target_employee_role', '');
 
@@ -167,6 +171,14 @@ begin
 
   if not found then
     raise exception 'PRODUCT_NOT_FOUND';
+  end if;
+
+  if coalesce(v_prod.tracks_inventory, true) is distinct from true then
+    raise exception 'PRODUCT_INVENTORY_DISABLED';
+  end if;
+
+  if coalesce(v_prod.has_expiration, false) is distinct from true then
+    raise exception 'BAD_REQUEST';
   end if;
 
   v_ctx := public.require_rpc_actor_context(p_store_id, p_employee_id);
@@ -310,6 +322,10 @@ begin
 
   if not found then
     raise exception 'PRODUCT_NOT_FOUND';
+  end if;
+
+  if coalesce(v_prod.tracks_inventory, true) is distinct from true then
+    raise exception 'PRODUCT_INVENTORY_DISABLED';
   end if;
 
   v_ctx := public.require_rpc_actor_context(p_store_id, p_employee_id);

@@ -4,10 +4,31 @@ Store canonical RPC function definitions exposed to clients.
 
 ## Canonical RPCs
 - `rpc_noop.sql`: minimal test RPC.
-- `product/create_product.sql`: defines `public.create_product_secure`, protected product creation RPC requiring `p_store_id`, `p_employee_id`, and `p_environment`.
-- `product/get_store_products.sql`: defines `public.get_store_products(p_store_id, p_environment, p_search, p_product_id, p_sku, p_status, p_is_deleted, p_limit, p_offset)` auth protected (owner/admin only), scoped by environment and supporting `p_is_deleted = null` to return both soft-deleted and non-deleted products, while exposing `is_deleted` in the result.
-- `product/get_store_products_keyset.sql`: defines `public.get_store_products_keyset(p_store_id, p_environment, p_search, p_product_id, p_sku, p_status, p_is_deleted, p_limit, p_cursor_created_at, p_cursor_id)` as a keyset-pagination variant ordered by `(created_at desc, id desc)` for deep product lists.
-- `product/search_products.sql`: defines `public.search_products(p_store_id, p_environment, p_term, p_mode)` protected by authenticated store-context helper (no role gate), scoped by environment and returning `is_deleted` so POS flows can detect soft-deleted matches.
+## Product kinds
+
+Every row in `public.products` carries `product_kind ∈ {unit, presentation, bulk, variant, variant_child}` (immutable after creation). The kind declares which extension tables apply:
+
+- `unit` — simple product. No extension tables. Row is sellable on its own.
+- `presentation` — base row is sellable (the default unit); optional additional rows in `product_presentations` represent bundles / groupings with their own `unit_factor`. Stock always lives on the base row; presentation sales decrement base stock via `unit_factor`. The base row is never auto-duplicated as a synthetic presentation.
+- `bulk` — base row plus one row in `product_bulk_configs` carrying `measure_unit_code` (one of `unit|g|kg|lb|oz|ml|l|gal|cm|m`), `quantity_step`, `min_quantity`, `stock_unit_factor`, `allows_fraction`.
+- `variant` — head of a variant group. Row is a fully sellable product with its own price/stock (e.g. "T-Shirt Red"). Never has `parent_product_id`.
+- `variant_child` — sibling variant under a `variant` parent. Row is fully sellable, has its own price/stock, and MUST set `parent_product_id` to a `variant` row. Listings expose variant children nested under the parent (never top-level).
+
+Sale flow: when a cart line includes `presentation_id`, the sale is priced against `product_presentations` and stock is deducted using `unit_factor`. When a cart line omits `presentation_id`, the base `products` row is sold directly (no "default presentation" lookup). `variant` and `variant_child` are sold exactly like `unit` — each row has its own independent stock.
+
+## Canonical RPCs (product domain)
+- `product/create_product.sql`: defines `public.create_product_secure(...)` — creates a `product_kind = 'unit'` product. Reused internally as the base insert by the packaged / bulk / variant creators.
+- `product/create_packaged_product.sql`: defines `public.create_packaged_product_secure(...)` — creates a `product_kind = 'presentation'` product. Accepts an optional `p_presentations jsonb` array; never inserts synthetic defaults. Base row is sellable as the default unit.
+- `product/create_bulk_product.sql`: defines `public.create_bulk_product_secure(...)` — creates a `product_kind = 'bulk'` product plus a row in `product_bulk_configs`. Requires `p_measure_unit_code text` from the fixed catalog.
+- `product/create_variant_product.sql`: defines `public.create_variant_product_secure(...)` — creates a sellable `variant` parent plus optional `variant_child` rows. Parent and children have independent stock.
+- `product/update_product.sql`: defines `public.update_product_secure(...)` — updates a `unit` product's scalar fields. Fails with `PRODUCT_KIND_MISMATCH` for other kinds.
+- `product/update_packaged_product.sql`: defines `public.update_packaged_product_secure(...)` — updates a `presentation` product and manages its presentations (create/update by id, soft-delete via `p_presentations_to_delete`).
+- `product/update_bulk_product.sql`: defines `public.update_bulk_product_secure(...)` — updates a `bulk` product and its `product_bulk_configs` row, including the `measure_unit_code`.
+- `product/update_variant_product.sql`: defines `public.update_variant_product_secure(...)` — updates a `variant` parent and manages its children (create/update by id, soft-delete via `p_children_to_delete`).
+- `product/restore_variant_child.sql`: defines `public.restore_variant_child_secure(p_product_id, p_child_id, p_employee_id)` — explicitly restores one soft-deleted `variant_child` under a `variant` parent.
+- `product/set_variant_child_active_status.sql`: defines `public.set_variant_child_active_status_secure(p_product_id, p_child_id, p_active, p_employee_id)` — activates/deactivates one non-deleted `variant_child` without soft-deleting it.
+- `product/get_store_products.sql`: defines `public.get_store_products(...)` auth protected (owner/admin only), scoped by environment. Returns top-level rows only (filters out `variant_child`) with nested `presentations[]`, `bulk_config`, and `variant_children[]` per row.
+- `product/search_products.sql`: defines `public.search_products(p_store_id, p_environment, p_term, p_mode)` protected by authenticated store-context helper (no role gate). Returns one row per top-level product (filters out `variant_child`) with nested `presentations[]`, `bulk_config`, and `variant_children[]`, matching the `get_store_products` response shape. Matches a product when the product, any non-deleted sellable presentation, or any non-deleted variant_child matches the term (or exact barcode in scan mode).
 - `product/set_product_data.sql`: defines `public.set_product_data` with actor-context validation (`p_employee_id`) for product updates.
 - `product/set_product_active_status.sql`: defines `public.set_product_active_status` with actor-context validation (`p_employee_id`) for product status updates.
 - `product/set_product_deleted_status.sql`: defines `public.set_product_deleted_status(p_product_id, p_is_deleted, p_employee_id)` for product soft-delete toggling.
@@ -37,7 +58,7 @@ Store canonical RPC function definitions exposed to clients.
 - `customer/get_customer_by_id.sql`: defines `public.get_customer_by_id(p_customer_id, p_environment, p_actor_employee_id)` with actor-context validation and environment-scoped lookup.
 - `customer/set_customer_data.sql`: defines `public.set_customer_data(p_customer_id, p_actor_employee_id, p_environment, ...)` with actor-context validation and environment-scoped updates.
 - `customer/set_customer_status.sql`: defines `public.set_customer_status(p_customer_id, p_environment, p_is_active, p_actor_employee_id)` with actor-context validation (owner/admin).
-- `sale/create_sale.sql`: defines `public.create_sale_pos(...)` as the canonical sale-creation RPC, using actor-context validation and monthly sales-plan limit enforcement while snapshotting the store timezone into `sales.sale_timezone`.
+- `sale/create_sale.sql`: defines `public.create_sale_pos(...)` as the canonical sale-creation RPC, using actor-context validation and monthly sales-plan limit enforcement while resolving simple, packaged, bulk, and variant-child items into stock-unit deductions and snapshotting the store timezone into `sales.sale_timezone`.
 - `sale/get_sale_by_id_or_number.sql`: defines `public.get_sale_by_id_or_number(p_store_id, p_environment, p_sale_id, p_sale_number, p_actor_employee_id)` to fetch one sale detail inside one environment, including `sale_timezone`.
 - `sale/get_sales_by_register.sql`: defines `public.get_sales_by_register(p_cash_register_id, p_environment, p_cash_session_id, p_invoice_id, p_limit, p_offset, p_actor_employee_id)` protected by actor-context helper (owner/admin only), including `sale_timezone`.
 - `sale/get_sales_history.sql`: defines `public.get_sales_history(p_store_id, p_environment, ..., p_employee_id, p_actor_employee_id, p_limit, p_offset, p_sale_id, p_search)` ensuring all history queries stay within one environment and returning `sale_timezone`.
