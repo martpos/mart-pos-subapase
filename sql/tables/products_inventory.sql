@@ -158,3 +158,39 @@ create table if not exists public.stock_items (
   constraint stock_items_store_id_fkey
     foreign key (store_id) references public.stores(id) on delete cascade
 );
+
+-- RLS
+
+alter table public.product_presentations enable row level security;
+
+drop policy if exists tenant_read_product_presentations on public.product_presentations;
+create policy tenant_read_product_presentations
+on public.product_presentations
+for select
+to authenticated
+using (public.can_access_store_scope(store_id));
+
+drop policy if exists service_role_manage_product_presentations on public.product_presentations;
+create policy service_role_manage_product_presentations
+on public.product_presentations
+for all
+to service_role
+using (true)
+with check (true);
+
+alter table public.product_bulk_configs enable row level security;
+
+drop policy if exists tenant_read_product_bulk_configs on public.product_bulk_configs;
+create policy tenant_read_product_bulk_configs
+on public.product_bulk_configs
+for select
+to authenticated
+using (public.can_access_store_scope(store_id));
+
+drop policy if exists service_role_manage_product_bulk_configs on public.product_bulk_configs;
+create policy service_role_manage_product_bulk_configs
+on public.product_bulk_configs
+for all
+to service_role
+using (true)
+with check (true);
