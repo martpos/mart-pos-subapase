@@ -4,8 +4,8 @@
 
 -- ─── Bucket configuration ────────────────────────────────────────────────────
 
--- store-logo  : 2 MB limit, private
--- product-images : 5 MB limit, private
+-- store-logo     : 5 MB limit, public
+-- product-images : 5 MB limit, public
 -- (applied via migration upsert on storage.buckets)
 
 -- ─── product-images ───────────────────────────────────────────────────────────
