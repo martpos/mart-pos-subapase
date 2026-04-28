@@ -51,7 +51,12 @@ begin
     ei.validated_at,
     ei.pdf_url,
     ei.xml_url,
-    coalesce(ei.company_snapshot ->> 'legal_name', ei.company_snapshot ->> 'commercial_name') as company_name
+    coalesce(
+      nullif(ei.company_snapshot ->> 'legal_name', ''),
+      nullif(ei.company_snapshot ->> 'commercial_name', ''),
+      st.name
+    ) as company_name,
+    st.name as store_name
   into v_row
   from public.sales s
   join public.stores st
@@ -153,6 +158,7 @@ begin
       'grand_total', v_row.grand_total,
       'currency_code', v_row.currency_code,
       'customer_name', v_row.customer_name,
+      'store_name', v_row.store_name,
       'company_name', v_row.company_name
     ),
     'invoice', jsonb_build_object(
