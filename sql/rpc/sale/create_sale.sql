@@ -202,7 +202,7 @@ begin
 
     v_unit_factor := 1;
     v_qty_in_stock_unit := v_qty;
-    v_sale_unit_label := coalesce(nullif(btrim(v_product.inventory_unit_label), ''), 'unit');
+    v_sale_unit_label := coalesce(nullif(btrim(v_product.inventory_unit_label::text), ''), 'unit');
     v_original_price := coalesce(v_product.price, 0);
     v_cost := coalesce(v_product.cost_price, 0);
     v_has_exp := coalesce(v_product.has_expiration, false);
@@ -268,7 +268,7 @@ begin
 
       v_unit_factor := v_bulk.stock_unit_factor;
       v_qty_in_stock_unit := v_qty * v_unit_factor;
-      v_sale_unit_label := coalesce(nullif(btrim(v_product.inventory_unit_label), ''), 'bulk');
+      v_sale_unit_label := coalesce(nullif(btrim(v_product.inventory_unit_label::text), ''), 'bulk');
       v_original_price := coalesce(v_product.price, 0);
       v_cost := coalesce(v_product.cost_price, 0) * v_unit_factor;
       v_line_name := coalesce(v_pname, v_product.name);
