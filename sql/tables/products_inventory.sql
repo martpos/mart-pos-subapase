@@ -31,7 +31,7 @@ create table if not exists public.products (
   variant_attributes jsonb not null default '{}'::jsonb,
   is_sellable boolean not null default true,
   tracks_inventory boolean not null default true,
-  inventory_unit_label text,
+  inventory_unit_label public.inventory_unit_label,
   constraint chk_secondary_price_positive
     check (secondary_price is null or secondary_price >= 0),
   constraint chk_tertiary_price_positive

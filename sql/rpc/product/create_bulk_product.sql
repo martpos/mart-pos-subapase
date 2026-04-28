@@ -62,7 +62,7 @@ set search_path = 'public', 'app', 'extensions', 'pg_temp'
 as $$
 declare
   v_product public.products;
-  v_inventory_unit_label text := nullif(btrim(p_inventory_unit_label), '');
+  v_inventory_unit_label text := lower(nullif(btrim(p_inventory_unit_label), ''));
   v_measure_unit_code text := lower(btrim(coalesce(p_measure_unit_code, '')));
 begin
   if v_measure_unit_code = '' then
@@ -77,6 +77,14 @@ begin
      or coalesce(p_min_quantity, 0) <= 0
      or coalesce(p_stock_unit_factor, 0) <= 0 then
     raise exception 'INVALID_NUMERIC_VALUE';
+  end if;
+
+  if v_inventory_unit_label is not null and v_inventory_unit_label not in (
+    'unit','g','kg','lb','oz','ml','l','gal','cm','m',
+    'box','can','bottle','bag','pack',
+    'tablet','capsule','piece','roll','jar','sachet','bundle','tray'
+  ) then
+    raise exception 'INVALID_INVENTORY_UNIT_LABEL';
   end if;
 
   if v_inventory_unit_label is null then
@@ -109,7 +117,7 @@ begin
 
   update public.products p
      set product_kind = 'bulk',
-         inventory_unit_label = v_inventory_unit_label,
+         inventory_unit_label = v_inventory_unit_label::public.inventory_unit_label,
          updated_at = now()
    where p.id = v_product.id
    returning * into v_product;

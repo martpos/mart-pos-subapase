@@ -76,6 +76,16 @@ begin
     raise exception 'INVALID_NUMERIC_VALUE';
   end if;
 
+  if p_inventory_unit_label is not null and btrim(p_inventory_unit_label) <> '' then
+    if lower(btrim(p_inventory_unit_label)) not in (
+      'unit','g','kg','lb','oz','ml','l','gal','cm','m',
+      'box','can','bottle','bag','pack',
+      'tablet','capsule','piece','roll','jar','sachet','bundle','tray'
+    ) then
+      raise exception 'INVALID_INVENTORY_UNIT_LABEL';
+    end if;
+  end if;
+
   if p_category_id is not null then
     select * into v_category from public.categories where id = p_category_id limit 1;
     if not found or v_category.store_id is distinct from v_product.store_id then
@@ -116,7 +126,8 @@ begin
          secondary_price      = case when p_secondary_price is null then secondary_price else p_secondary_price end,
          tertiary_price       = case when p_tertiary_price is null then tertiary_price else p_tertiary_price end,
          cost_price           = case when p_cost_price is null then cost_price else p_cost_price end,
-         inventory_unit_label = case when p_inventory_unit_label is null then inventory_unit_label else nullif(btrim(p_inventory_unit_label), '') end,
+         inventory_unit_label = case when p_inventory_unit_label is null then inventory_unit_label
+                                     else lower(nullif(btrim(p_inventory_unit_label), ''))::public.inventory_unit_label end,
          tax                  = case when v_should_refresh_tax then v_product_tax.tax else tax end,
          tax_country          = case when v_should_refresh_tax then v_product_tax.tax_country else tax_country end,
          tax_code             = case when v_should_refresh_tax then v_product_tax.tax_code else tax_code end,

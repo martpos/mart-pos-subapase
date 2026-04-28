@@ -56,12 +56,24 @@ as $$
 declare
   v_product public.products;
   v_row jsonb;
-  v_inventory_unit_label text := coalesce(nullif(btrim(p_inventory_unit_label), ''), 'unit');
+  v_inventory_unit_label text;
 begin
   if p_presentations is not null
      and jsonb_typeof(p_presentations) <> 'array' then
     raise exception 'BAD_REQUEST';
   end if;
+
+  if p_inventory_unit_label is not null and btrim(p_inventory_unit_label) <> '' then
+    if lower(btrim(p_inventory_unit_label)) not in (
+      'unit','g','kg','lb','oz','ml','l','gal','cm','m',
+      'box','can','bottle','bag','pack',
+      'tablet','capsule','piece','roll','jar','sachet','bundle','tray'
+    ) then
+      raise exception 'INVALID_INVENTORY_UNIT_LABEL';
+    end if;
+  end if;
+
+  v_inventory_unit_label := lower(coalesce(nullif(btrim(p_inventory_unit_label), ''), 'unit'));
 
   select *
     into v_product
@@ -89,7 +101,7 @@ begin
 
   update public.products p
      set product_kind = 'presentation',
-         inventory_unit_label = v_inventory_unit_label,
+         inventory_unit_label = v_inventory_unit_label::public.inventory_unit_label,
          updated_at = now()
    where p.id = v_product.id
    returning * into v_product;

@@ -138,7 +138,7 @@ begin
       p.variant_attributes,
       p.is_sellable,
       p.tracks_inventory,
-      p.inventory_unit_label,
+      p.inventory_unit_label::text,
       p.created_at,
       p.updated_at
     from public.products p
