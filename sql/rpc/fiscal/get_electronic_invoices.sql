@@ -158,7 +158,7 @@ begin
     left join public.employees e on e.id = s.employee_id
     left join public.cash_registers cr on cr.id = s.cash_register_id
     left join lateral (
-      select coalesce(sum(eii.quantity), 0::numeric) as total_items_quantity
+      select coalesce(sum(case when eii.measure_unit_code != 'unit' then 1::numeric else eii.quantity end), 0::numeric) as total_items_quantity
       from public.electronic_invoice_items eii
       where eii.electronic_invoice_id = ei.id
     ) items on true

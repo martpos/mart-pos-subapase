@@ -97,6 +97,7 @@ begin
         'description', eii.description,
         'code_reference', eii.code_reference,
         'quantity', eii.quantity,
+        'measure_unit_code', eii.measure_unit_code,
         'price', eii.price,
         'tax_amount', eii.tax_amount,
         'total_amount', eii.total_amount
@@ -115,6 +116,9 @@ begin
         'description', si.name,
         'code_reference', coalesce(nullif(p.sku, ''), si.product_id::text),
         'quantity', si.quantity,
+        'measure_unit_code', si.measure_unit_code,
+        'sale_unit_label', si.sale_unit_label,
+        'product_kind', si.product_kind,
         'price', si.unit_price,
         'tax_amount', si.tax_amount,
         'total_amount', ((si.quantity * si.unit_price) - si.discount_amount + si.tax_amount)

@@ -165,7 +165,7 @@ begin
     on ei.sale_id = s.id
    and ei.environment = p_environment
   left join lateral (
-    select coalesce(sum(si.quantity), 0::numeric) as total_items_quantity
+    select coalesce(sum(case when si.product_kind = 'bulk' then 1::numeric else si.quantity end), 0::numeric) as total_items_quantity
     from public.sale_items si
     where si.sale_id = s.id
       and si.environment = p_environment
