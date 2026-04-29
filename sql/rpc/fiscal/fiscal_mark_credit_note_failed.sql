@@ -14,7 +14,7 @@ set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
   v_store_id uuid;
-  v_provider public.fiscal_provider;
+  v_provider text;
   v_environment public.fiscal_env;
 begin
   if p_credit_note_id is null then

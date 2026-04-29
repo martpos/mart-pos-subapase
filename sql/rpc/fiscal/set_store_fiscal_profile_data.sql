@@ -3,7 +3,7 @@
 drop function if exists public.set_store_fiscal_profile_data(
   uuid,
   public.fiscal_env,
-  public.fiscal_provider,
+  text,
   text,
   text,
   text,
@@ -21,7 +21,7 @@ drop function if exists public.set_store_fiscal_profile_data(
 create or replace function public.set_store_fiscal_profile_data(
   p_store_id uuid,
   p_environment public.fiscal_env,
-  p_provider public.fiscal_provider,
+  p_provider text,
   p_country_code text default null,
   p_legal_name text default null,
   p_tax_id text default null,
@@ -126,7 +126,7 @@ $$;
 revoke all on function public.set_store_fiscal_profile_data(
   uuid,
   public.fiscal_env,
-  public.fiscal_provider,
+  text,
   text,
   text,
   text,
@@ -144,7 +144,7 @@ revoke all on function public.set_store_fiscal_profile_data(
 grant execute on function public.set_store_fiscal_profile_data(
   uuid,
   public.fiscal_env,
-  public.fiscal_provider,
+  text,
   text,
   text,
   text,

@@ -46,7 +46,7 @@ begin
     ei.environment,
     ei.reference_code,
     ei.invoice_number,
-    ei.cufe,
+    ei.fiscal_uid,
     ei.dian_status,
     ei.validated_at,
     ei.pdf_url,
@@ -77,11 +77,11 @@ begin
     )
     and (
       s.invoice_id::text = v_query
-      or lower(coalesce(ei.cufe, '')) = lower(v_query)
+      or lower(coalesce(ei.fiscal_uid, '')) = lower(v_query)
     )
   order by
     case when s.environment = 'sandbox' and v_uid is not null and b.auth_user_id = v_uid then 0 else 1 end,
-    case when lower(coalesce(ei.cufe, '')) = lower(v_query) then 0 else 1 end,
+    case when lower(coalesce(ei.fiscal_uid, '')) = lower(v_query) then 0 else 1 end,
     s.created_at desc
   limit 1;
 
@@ -91,7 +91,7 @@ begin
 
   v_has_electronic_invoice := v_row.electronic_invoice_id is not null;
   v_has_dian_data := (
-    nullif(v_row.cufe, '') is not null
+    nullif(v_row.fiscal_uid, '') is not null
     or nullif(v_row.dian_status, '') is not null
     or v_row.validated_at is not null
   );
@@ -166,7 +166,7 @@ begin
       'environment', v_row.environment,
       'reference_code', v_row.reference_code,
       'invoice_number', v_row.invoice_number,
-      'cufe', v_row.cufe,
+      'fiscal_uid', v_row.fiscal_uid,
       'dian_status', v_row.dian_status,
       'validated_at', v_row.validated_at,
       'pdf_url', v_row.pdf_url,
@@ -174,7 +174,7 @@ begin
     ),
     'actions', jsonb_build_object(
       'can_download_pdf', nullif(v_row.pdf_url, '') is not null,
-      'can_copy_cufe', nullif(v_row.cufe, '') is not null,
+      'can_copy_fiscal_uid', nullif(v_row.fiscal_uid, '') is not null,
       'can_view_dian', v_has_dian_data
     ),
     'sale_items', v_sale_items,

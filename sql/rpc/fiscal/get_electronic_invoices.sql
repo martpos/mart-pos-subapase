@@ -27,7 +27,7 @@ create or replace function public.get_electronic_invoices(
   store_id uuid,
   sale_id uuid,
   sale_number bigint,
-  provider public.fiscal_provider,
+  provider text,
   environment public.fiscal_env,
   status public.fiscal_doc_status,
   provider_document_id bigint,
@@ -36,7 +36,7 @@ create or replace function public.get_electronic_invoices(
   operation_type text,
   reference_code text,
   invoice_number text,
-  cufe text,
+  fiscal_uid text,
   payment_form text,
   payment_method_code text,
   issue_date date,
@@ -108,7 +108,7 @@ begin
       ei.operation_type,
       ei.reference_code,
       ei.invoice_number,
-      ei.cufe,
+      ei.fiscal_uid,
       ei.payment_form,
       ei.payment_method_code,
       ei.issue_date,
@@ -172,7 +172,7 @@ begin
         v_search is null
         or ei.reference_code ilike '%' || v_search || '%'
         or coalesce(ei.invoice_number, '') ilike '%' || v_search || '%'
-        or coalesce(ei.cufe, '') ilike '%' || v_search || '%'
+        or coalesce(ei.fiscal_uid, '') ilike '%' || v_search || '%'
         or ei.sale_id::text ilike '%' || v_search || '%'
         or coalesce(ei.sale_number::text, '') ilike '%' || v_search || '%'
         or coalesce(ei.error_code, '') ilike '%' || v_search || '%'
@@ -197,7 +197,7 @@ begin
     f.operation_type,
     f.reference_code,
     f.invoice_number,
-    f.cufe,
+    f.fiscal_uid,
     f.payment_form,
     f.payment_method_code,
     f.issue_date,

@@ -1,10 +1,10 @@
 -- Canonical RPC: clear provider token cache per store/provider/environment.
 
-drop function if exists public.clear_store_provider_token(uuid, public.fiscal_provider, public.fiscal_env);
+drop function if exists public.clear_store_provider_token(uuid, text, public.fiscal_env);
 
 create or replace function public.clear_store_provider_token(
   p_store_id uuid,
-  p_provider public.fiscal_provider,
+  p_provider text,
   p_environment public.fiscal_env
 ) returns void
 language plpgsql
@@ -31,5 +31,5 @@ begin
 end;
 $$;
 
-revoke all on function public.clear_store_provider_token(uuid, public.fiscal_provider, public.fiscal_env) from public;
-grant execute on function public.clear_store_provider_token(uuid, public.fiscal_provider, public.fiscal_env) to service_role;
+revoke all on function public.clear_store_provider_token(uuid, text, public.fiscal_env) from public;
+grant execute on function public.clear_store_provider_token(uuid, text, public.fiscal_env) to service_role;

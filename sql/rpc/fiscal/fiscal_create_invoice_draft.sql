@@ -1,12 +1,14 @@
 -- Canonical RPC: create invoice draft from an existing sale and freeze invoice lines.
+-- Defaults (document codes, tribute IDs, etc.) are read from store_fiscal_profiles.country_fiscal_data
+-- with Colombia (CO) fallbacks so existing profiles work without changes.
 
-drop function if exists public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env, public.fiscal_provider);
+drop function if exists public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env, text);
 
 create or replace function public.fiscal_create_invoice_draft(
   p_store_id uuid,
   p_sale_id uuid,
   p_environment public.fiscal_env,
-  p_provider public.fiscal_provider
+  p_provider text
 ) returns uuid
 language plpgsql
 security definer
@@ -22,6 +24,13 @@ declare
   v_idx integer := 0;
   v_line_extension_amount numeric(14,4);
   v_total_amount numeric(14,4);
+  v_invoice_doc_type text;
+  v_document_code text;
+  v_operation_type text;
+  v_payment_form text;
+  v_payment_method_code text;
+  v_tax_tribute_id integer;
+  v_default_tribute_id integer;
   r_item record;
 begin
   if p_store_id is null or p_sale_id is null or p_environment is null or p_provider is null then
@@ -73,10 +82,18 @@ begin
     limit 1;
   end if;
 
+  v_invoice_doc_type    := coalesce(nullif(btrim(v_profile.country_fiscal_data->>'invoice_document_type_code'), ''), '21');
+  v_document_code       := coalesce(nullif(btrim(v_profile.country_fiscal_data->>'invoice_document_code'), ''), '01');
+  v_operation_type      := coalesce(nullif(btrim(v_profile.country_fiscal_data->>'default_operation_type'), ''), '10');
+  v_payment_form        := coalesce(nullif(btrim(v_profile.country_fiscal_data->>'default_payment_form'), ''), '1');
+  v_payment_method_code := coalesce(nullif(btrim(v_profile.country_fiscal_data->>'default_payment_method_code'), ''), '10');
+  v_tax_tribute_id      := coalesce((v_profile.country_fiscal_data->>'tax_tribute_id')::integer, 18);
+  v_default_tribute_id  := coalesce((v_profile.country_fiscal_data->>'default_tribute_id')::integer, 21);
+
   v_range := public.fiscal_get_active_numbering_range(
     p_store_id,
     p_environment,
-    '21',
+    v_invoice_doc_type,
     p_provider
   );
 
@@ -111,12 +128,12 @@ begin
     'draft',
     v_range.provider_numbering_range_id,
     v_range.provider_numbering_range_id,
-    '01',
-    '10',
+    v_document_code,
+    v_operation_type,
     v_reference_code,
     current_date,
-    '1',
-    '10',
+    v_payment_form,
+    v_payment_method_code,
     jsonb_build_object(
       'id', v_customer.id,
       'country_code', coalesce(v_customer.country_code, v_profile.country_code),
@@ -222,7 +239,7 @@ begin
       1,
       null,
       false,
-      case when coalesce(r_item.tax_amount, 0) > 0 then 18 else 21 end,
+      case when coalesce(r_item.tax_amount, 0) > 0 then v_tax_tribute_id else v_default_tribute_id end,
       to_jsonb(r_item)
     );
   end loop;
@@ -260,5 +277,5 @@ begin
 end;
 $$;
 
-revoke all on function public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env, public.fiscal_provider) from public;
-grant execute on function public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env, public.fiscal_provider) to service_role;
+revoke all on function public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env, text) from public;
+grant execute on function public.fiscal_create_invoice_draft(uuid, uuid, public.fiscal_env, text) to service_role;

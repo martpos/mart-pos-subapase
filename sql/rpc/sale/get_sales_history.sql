@@ -57,7 +57,7 @@ create or replace function public.get_sales_history(
   status public.sale_status,
   has_electronic_invoice boolean,
   electronic_invoice_status public.fiscal_doc_status,
-  cufe text,
+  fiscal_uid text,
   is_refund boolean,
   is_offline boolean,
   notes text,
@@ -148,7 +148,7 @@ begin
     s.status,
     (ei.id is not null) as has_electronic_invoice,
     ei.status as electronic_invoice_status,
-    ei.cufe,
+    ei.fiscal_uid,
     s.is_refund,
     s.is_offline,
     s.notes,
@@ -182,7 +182,7 @@ begin
       or coalesce(s.invoice_id::text, '') ilike '%' || v_search || '%'
       or coalesce(ei.invoice_number, '') ilike '%' || v_search || '%'
       or coalesce(ei.reference_code, '') ilike '%' || v_search || '%'
-      or coalesce(ei.cufe, '') ilike '%' || v_search || '%'
+      or coalesce(ei.fiscal_uid, '') ilike '%' || v_search || '%'
       or coalesce(c.full_name, '') ilike '%' || v_search || '%'
       or coalesce(c.email, '') ilike '%' || v_search || '%'
       or coalesce(e.full_name, '') ilike '%' || v_search || '%'

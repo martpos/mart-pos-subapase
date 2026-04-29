@@ -1,11 +1,11 @@
 -- Canonical RPC: setup readiness summary for store fiscal operations.
 
-drop function if exists public.get_fiscal_setup_status(uuid, public.fiscal_env, public.fiscal_provider);
+drop function if exists public.get_fiscal_setup_status(uuid, public.fiscal_env, text);
 
 create or replace function public.get_fiscal_setup_status(
   p_store_id uuid,
   p_environment public.fiscal_env,
-  p_provider public.fiscal_provider
+  p_provider text
 ) returns json
 language plpgsql
 security definer
@@ -13,6 +13,9 @@ set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
   v_ctx jsonb;
+  v_profile public.store_fiscal_profiles;
+  v_invoice_doc_type text;
+  v_credit_note_doc_type text;
   v_has_profile boolean := false;
   v_has_credentials boolean := false;
   v_has_invoice_range boolean := false;
@@ -30,14 +33,19 @@ begin
     raise exception 'ACCESS_DENIED_INSUFFICIENT_AUTH_ROLE';
   end if;
 
-  select exists(
-    select 1
-    from public.store_fiscal_profiles sfp
-    where sfp.store_id = p_store_id
-      and sfp.environment = p_environment
-      and sfp.provider = p_provider
-      and sfp.enabled = true
-  ) into v_has_profile;
+  select *
+    into v_profile
+  from public.store_fiscal_profiles sfp
+  where sfp.store_id = p_store_id
+    and sfp.environment = p_environment
+    and sfp.provider = p_provider
+    and sfp.enabled = true
+  limit 1;
+
+  v_has_profile := found;
+
+  v_invoice_doc_type     := coalesce(nullif(btrim(v_profile.country_fiscal_data->>'invoice_document_type_code'), ''), '21');
+  v_credit_note_doc_type := coalesce(nullif(btrim(v_profile.country_fiscal_data->>'credit_note_document_type_code'), ''), '22');
 
   select exists(
     select 1
@@ -54,8 +62,11 @@ begin
     where snr.store_id = p_store_id
       and snr.environment = p_environment
       and snr.provider = p_provider
-      and snr.document_type_code = '21'
+      and snr.document_type_code = v_invoice_doc_type
+      and snr.provider_numbering_range_id is not null
       and snr.is_active = true
+      and (snr.valid_from is null or snr.valid_from <= current_date)
+      and (snr.valid_until is null or snr.valid_until >= current_date)
   ) into v_has_invoice_range;
 
   select exists(
@@ -64,8 +75,11 @@ begin
     where snr.store_id = p_store_id
       and snr.environment = p_environment
       and snr.provider = p_provider
-      and snr.document_type_code = '22'
+      and snr.document_type_code = v_credit_note_doc_type
+      and snr.provider_numbering_range_id is not null
       and snr.is_active = true
+      and (snr.valid_from is null or snr.valid_from <= current_date)
+      and (snr.valid_until is null or snr.valid_until >= current_date)
   ) into v_has_credit_note_range;
 
   return json_build_object(
@@ -83,5 +97,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_fiscal_setup_status(uuid, public.fiscal_env, public.fiscal_provider) from public;
-grant execute on function public.get_fiscal_setup_status(uuid, public.fiscal_env, public.fiscal_provider) to authenticated, service_role;
+revoke all on function public.get_fiscal_setup_status(uuid, public.fiscal_env, text) from public;
+grant execute on function public.get_fiscal_setup_status(uuid, public.fiscal_env, text) to authenticated, service_role;

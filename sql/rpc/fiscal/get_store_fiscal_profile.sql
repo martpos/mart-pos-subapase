@@ -1,11 +1,11 @@
 -- Canonical RPC: get fiscal profile for a store (owner/admin).
 
-drop function if exists public.get_store_fiscal_profile(uuid, public.fiscal_env, public.fiscal_provider);
+drop function if exists public.get_store_fiscal_profile(uuid, public.fiscal_env, text);
 
 create or replace function public.get_store_fiscal_profile(
   p_store_id uuid,
   p_environment public.fiscal_env,
-  p_provider public.fiscal_provider
+  p_provider text
 ) returns json
 language plpgsql
 security definer
@@ -72,5 +72,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_store_fiscal_profile(uuid, public.fiscal_env, public.fiscal_provider) from public;
-grant execute on function public.get_store_fiscal_profile(uuid, public.fiscal_env, public.fiscal_provider) to authenticated, service_role;
+revoke all on function public.get_store_fiscal_profile(uuid, public.fiscal_env, text) from public;
+grant execute on function public.get_store_fiscal_profile(uuid, public.fiscal_env, text) to authenticated, service_role;

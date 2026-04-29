@@ -1,10 +1,10 @@
 -- Canonical RPC: upsert provider account credentials per store/provider/environment.
 
-drop function if exists public.set_store_fiscal_provider_account(uuid, public.fiscal_provider, public.fiscal_env, jsonb, jsonb, boolean);
+drop function if exists public.set_store_fiscal_provider_account(uuid, text, public.fiscal_env, jsonb, jsonb, boolean);
 
 create or replace function public.set_store_fiscal_provider_account(
   p_store_id uuid,
-  p_provider public.fiscal_provider,
+  p_provider text,
   p_environment public.fiscal_env,
   p_credential_data jsonb,
   p_technical_metadata jsonb default '{}'::jsonb,
@@ -98,5 +98,5 @@ begin
 end;
 $$;
 
-revoke all on function public.set_store_fiscal_provider_account(uuid, public.fiscal_provider, public.fiscal_env, jsonb, jsonb, boolean) from public;
-grant execute on function public.set_store_fiscal_provider_account(uuid, public.fiscal_provider, public.fiscal_env, jsonb, jsonb, boolean) to authenticated, service_role;
+revoke all on function public.set_store_fiscal_provider_account(uuid, text, public.fiscal_env, jsonb, jsonb, boolean) from public;
+grant execute on function public.set_store_fiscal_provider_account(uuid, text, public.fiscal_env, jsonb, jsonb, boolean) to authenticated, service_role;

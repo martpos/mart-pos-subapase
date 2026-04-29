@@ -7,7 +7,7 @@ create or replace function public.fiscal_mark_invoice_validated(
   p_response_payload jsonb,
   p_provider_document_id bigint,
   p_invoice_number text,
-  p_cufe text,
+  p_fiscal_uid text,
   p_pdf_url text default null,
   p_xml_url text default null
 ) returns void
@@ -18,7 +18,7 @@ as $$
 declare
   v_prev public.fiscal_doc_status;
   v_store_id uuid;
-  v_provider public.fiscal_provider;
+  v_provider text;
   v_environment public.fiscal_env;
 begin
   if p_invoice_id is null then
@@ -43,7 +43,7 @@ begin
     response_payload = p_response_payload,
     provider_document_id = p_provider_document_id,
     invoice_number = p_invoice_number,
-    cufe = p_cufe,
+    fiscal_uid = p_fiscal_uid,
     pdf_url = coalesce(p_pdf_url, pdf_url),
     xml_url = coalesce(p_xml_url, xml_url),
     validated_at = now(),

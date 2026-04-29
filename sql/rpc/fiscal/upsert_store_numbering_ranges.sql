@@ -1,12 +1,12 @@
 -- Canonical RPC: bulk upsert store numbering ranges from a provider sync payload.
 
-drop function if exists public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb, public.fiscal_provider);
+drop function if exists public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb, text);
 
 create or replace function public.upsert_store_numbering_ranges(
   p_store_id uuid,
   p_environment public.fiscal_env,
   p_ranges jsonb,
-  p_provider public.fiscal_provider
+  p_provider text
 ) returns json
 language plpgsql
 security definer
@@ -17,6 +17,9 @@ declare
   v_row jsonb;
   v_provider_range_id bigint;
   v_doc_type text;
+  v_valid_from date;
+  v_valid_until date;
+  v_is_active boolean;
   v_inserted integer := 0;
   v_updated integer := 0;
   v_exists boolean;
@@ -52,6 +55,16 @@ begin
     if v_provider_range_id is null or v_doc_type is null then
       raise exception 'BAD_REQUEST';
     end if;
+
+    v_valid_from := nullif(btrim(v_row ->> 'valid_from'), '')::date;
+    v_valid_until := nullif(btrim(v_row ->> 'valid_until'), '')::date;
+    v_is_active := coalesce(
+      (v_row ->> 'is_active')::boolean,
+      (
+        (v_valid_from is null or v_valid_from <= current_date)
+        and (v_valid_until is null or v_valid_until >= current_date)
+      )
+    );
 
     select exists(
       select 1
@@ -92,9 +105,9 @@ begin
       nullif(btrim(v_row ->> 'current_number'), '')::bigint,
       nullif(btrim(v_row ->> 'resolution_number'), ''),
       nullif(btrim(v_row ->> 'technical_key'), ''),
-      nullif(btrim(v_row ->> 'valid_from'), '')::date,
-      nullif(btrim(v_row ->> 'valid_until'), '')::date,
-      coalesce((v_row ->> 'is_active')::boolean, true),
+      v_valid_from,
+      v_valid_until,
+      v_is_active,
       v_row
     )
     on conflict (store_id, provider, environment, provider_numbering_range_id) do update
@@ -127,5 +140,5 @@ begin
 end;
 $$;
 
-revoke all on function public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb, public.fiscal_provider) from public;
-grant execute on function public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb, public.fiscal_provider) to authenticated, service_role;
+revoke all on function public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb, text) from public;
+grant execute on function public.upsert_store_numbering_ranges(uuid, public.fiscal_env, jsonb, text) to authenticated, service_role;

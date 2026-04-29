@@ -2,7 +2,7 @@
 
 create or replace function public.log_fiscal_provider_event(
   p_store_id uuid,
-  p_provider public.fiscal_provider,
+  p_provider text,
   p_environment public.fiscal_env,
   p_document_type text,
   p_document_id uuid,
@@ -33,17 +33,8 @@ begin
   set local row_security = off;
 
   insert into public.fiscal_provider_logs (
-    store_id,
-    provider,
-    environment,
-    document_type,
-    document_id,
-    event_type,
-    request_payload,
-    response_payload,
-    error_code,
-    error_message,
-    metadata
+    store_id, provider, environment, document_type, document_id,
+    event_type, request_payload, response_payload, error_code, error_message, metadata
   )
   values (
     p_store_id,

@@ -1,13 +1,13 @@
 -- Canonical RPC: set one active numbering range per document type and environment.
 
-drop function if exists public.set_store_numbering_range_active(uuid, public.fiscal_env, bigint, text, public.fiscal_provider);
+drop function if exists public.set_store_numbering_range_active(uuid, public.fiscal_env, bigint, text, text);
 
 create or replace function public.set_store_numbering_range_active(
   p_store_id uuid,
   p_environment public.fiscal_env,
   p_provider_numbering_range_id bigint,
   p_document_type_code text,
-  p_provider public.fiscal_provider
+  p_provider text
 ) returns json
 language plpgsql
 security definer
@@ -81,5 +81,5 @@ begin
 end;
 $$;
 
-revoke all on function public.set_store_numbering_range_active(uuid, public.fiscal_env, bigint, text, public.fiscal_provider) from public;
-grant execute on function public.set_store_numbering_range_active(uuid, public.fiscal_env, bigint, text, public.fiscal_provider) to authenticated, service_role;
+revoke all on function public.set_store_numbering_range_active(uuid, public.fiscal_env, bigint, text, text) from public;
+grant execute on function public.set_store_numbering_range_active(uuid, public.fiscal_env, bigint, text, text) to authenticated, service_role;

@@ -7,7 +7,7 @@ create or replace function public.fiscal_mark_credit_note_validated(
   p_response_payload jsonb,
   p_provider_credit_note_id bigint,
   p_credit_note_number text,
-  p_cude text,
+  p_fiscal_uid text,
   p_pdf_url text default null,
   p_xml_url text default null
 ) returns void
@@ -17,7 +17,7 @@ set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
   v_store_id uuid;
-  v_provider public.fiscal_provider;
+  v_provider text;
   v_environment public.fiscal_env;
 begin
   if p_credit_note_id is null then
@@ -38,7 +38,7 @@ begin
     response_payload = p_response_payload,
     provider_credit_note_id = p_provider_credit_note_id,
     credit_note_number = p_credit_note_number,
-    cude = p_cude,
+    fiscal_uid = p_fiscal_uid,
     pdf_url = coalesce(p_pdf_url, pdf_url),
     xml_url = coalesce(p_xml_url, xml_url),
     validated_at = now(),

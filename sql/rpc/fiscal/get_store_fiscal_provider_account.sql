@@ -1,10 +1,10 @@
 -- Canonical RPC: fetch masked provider account metadata for a store/provider/environment.
 
-drop function if exists public.get_store_fiscal_provider_account(uuid, public.fiscal_provider, public.fiscal_env);
+drop function if exists public.get_store_fiscal_provider_account(uuid, text, public.fiscal_env);
 
 create or replace function public.get_store_fiscal_provider_account(
   p_store_id uuid,
-  p_provider public.fiscal_provider,
+  p_provider text,
   p_environment public.fiscal_env
 ) returns json
 language plpgsql
@@ -74,5 +74,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_store_fiscal_provider_account(uuid, public.fiscal_provider, public.fiscal_env) from public;
-grant execute on function public.get_store_fiscal_provider_account(uuid, public.fiscal_provider, public.fiscal_env) to authenticated, service_role;
+revoke all on function public.get_store_fiscal_provider_account(uuid, text, public.fiscal_env) from public;
+grant execute on function public.get_store_fiscal_provider_account(uuid, text, public.fiscal_env) to authenticated, service_role;

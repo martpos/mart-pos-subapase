@@ -115,7 +115,7 @@ begin
     'status', ei.status,
     'reference_code', ei.reference_code,
     'invoice_number', ei.invoice_number,
-    'cufe', ei.cufe,
+    'fiscal_uid', ei.fiscal_uid,
     'created_at', ei.created_at,
     'validated_at', ei.validated_at
   )

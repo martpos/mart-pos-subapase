@@ -1,13 +1,15 @@
 -- Canonical RPC: create credit-note draft from a validated invoice.
+-- document_type_code and customization_id are read from store_fiscal_profiles.country_fiscal_data
+-- with Colombia (CO) fallbacks so existing profiles work without changes.
 
-drop function if exists public.fiscal_create_credit_note_draft(uuid, uuid, text, public.fiscal_env, public.fiscal_provider);
+drop function if exists public.fiscal_create_credit_note_draft(uuid, uuid, text, public.fiscal_env, text);
 
 create or replace function public.fiscal_create_credit_note_draft(
   p_store_id uuid,
   p_electronic_invoice_id uuid,
   p_correction_concept_code text,
   p_environment public.fiscal_env,
-  p_provider public.fiscal_provider
+  p_provider text
 ) returns uuid
 language plpgsql
 security definer
@@ -15,9 +17,12 @@ set search_path = 'public', 'extensions', 'pg_temp'
 as $$
 declare
   v_invoice public.electronic_invoices;
+  v_profile public.store_fiscal_profiles;
   v_range public.store_numbering_ranges;
   v_note_id uuid;
   v_reference_code text;
+  v_credit_note_doc_type text;
+  v_customization_id text;
   v_idx integer := 0;
   r_item public.electronic_invoice_items;
 begin
@@ -48,10 +53,26 @@ begin
     raise exception 'FISCAL_INVOICE_NOT_VALIDATED';
   end if;
 
+  select *
+    into v_profile
+  from public.store_fiscal_profiles
+  where store_id = p_store_id
+    and provider = p_provider
+    and environment = p_environment
+    and enabled = true
+  limit 1;
+
+  if not found then
+    raise exception 'FISCAL_PROFILE_NOT_FOUND';
+  end if;
+
+  v_credit_note_doc_type := coalesce(nullif(btrim(v_profile.country_fiscal_data->>'credit_note_document_type_code'), ''), '22');
+  v_customization_id     := coalesce(nullif(btrim(v_profile.country_fiscal_data->>'credit_note_customization_id'), ''), '20');
+
   v_range := public.fiscal_get_active_numbering_range(
     p_store_id,
     p_environment,
-    '22',
+    v_credit_note_doc_type,
     p_provider
   );
 
@@ -84,7 +105,7 @@ begin
     v_range.provider_numbering_range_id,
     v_range.provider_numbering_range_id,
     p_correction_concept_code,
-    '20',
+    v_customization_id,
     v_invoice.provider_document_id,
     v_reference_code,
     coalesce(v_invoice.payment_method_code, '10'),
@@ -96,8 +117,7 @@ begin
   returning id into v_note_id;
 
   update public.electronic_credit_notes
-  set
-    provider_parent_document_id = v_invoice.provider_document_id
+  set provider_parent_document_id = v_invoice.provider_document_id
   where id = v_note_id;
 
   for r_item in
@@ -172,5 +192,5 @@ begin
 end;
 $$;
 
-revoke all on function public.fiscal_create_credit_note_draft(uuid, uuid, text, public.fiscal_env, public.fiscal_provider) from public;
-grant execute on function public.fiscal_create_credit_note_draft(uuid, uuid, text, public.fiscal_env, public.fiscal_provider) to service_role;
+revoke all on function public.fiscal_create_credit_note_draft(uuid, uuid, text, public.fiscal_env, text) from public;
+grant execute on function public.fiscal_create_credit_note_draft(uuid, uuid, text, public.fiscal_env, text) to service_role;
