@@ -15,6 +15,9 @@ create index if not exists idx_store_numbering_ranges_provider_range
 create index if not exists idx_electronic_invoices_store_status
   on public.electronic_invoices(store_id, status, created_at desc);
 
+create index if not exists idx_electronic_invoices_store_environment_status_created_at
+  on public.electronic_invoices(store_id, environment, status, created_at desc);
+
 create index if not exists idx_electronic_invoices_provider_document_id
   on public.electronic_invoices(provider_document_id);
 
